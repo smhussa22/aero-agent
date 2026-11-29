@@ -2,7 +2,7 @@
 #   docker build -f deploy/docker/Dockerfile.agent -o out .      (writes out/aero-agent)
 # Build natively on each architecture (an arm64 runner for arm64); there is no cross-compiling here.
 
-FROM alpine:3.22 AS grpc
+FROM alpine:3.24 AS grpc
 RUN apk add --no-cache build-base cmake git linux-headers perl
 # the slow layer: gRPC with its bundled abseil, protobuf, re2, c-ares and zlib, all static. It only changes when GRPC_TAG does.
 ARG GRPC_TAG=v1.85.4
