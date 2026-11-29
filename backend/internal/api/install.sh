@@ -2,23 +2,38 @@
 # Installs the Aero monitoring agent on this Linux server and connects it to your account.
 #   curl -fsSL <server>/install.sh | sudo sh -s -- --server <server> --code <code> [--name <name>] [--ai] [--cacert <file>]
 # The code is single-use and expires in minutes; the server trades it for this machine's own token.
+# --allow-restart nginx,postgresql (with --ai) lets the AI propose restarting those services, each one only with your approval.
 # --ai also installs the AI remediation agent (observe-only: it investigates and explains, it changes nothing). It asks
 # for your AI provider and key, or reads AERO_AI_PROVIDER, AERO_AI_MODEL and AERO_AI_KEY. The key stays on this machine.
 set -eu
 
-server= code= name=$(hostname) cacert= ai=0
+server= code= name=$(hostname) cacert= ai=0 allow=
 while [ $# -gt 0 ]; do
 	case $1 in
 	--ai) ai=1; shift; continue ;;
 	--server) server=${2:?} ;;
 	--code) code=${2:?} ;;
 	--name) name=${2:?} ;;
+	--allow-restart) allow=${2:?} ;;
 	--cacert) cacert=${2:?} ;;
 	*) echo "unknown option: $1" >&2; exit 2 ;;
 	esac
 	shift 2
 done
-[ -n "$server" ] && [ -n "$code" ] || { echo "usage: install.sh --server <url> --code <code> [--name <name>] [--ai] [--cacert <file>]" >&2; exit 2; }
+[ -n "$server" ] && [ -n "$code" ] || { echo "usage: install.sh --server <url> --code <code> [--name <name>] [--ai [--allow-restart a,b]] [--cacert <file>]" >&2; exit 2; }
+[ -z "$allow" ] || [ "$ai" = 1 ] || { echo "--allow-restart needs --ai" >&2; exit 2; }
+# service names end up in a sudoers rule: allow only plain unit names, never anything with a space or shell character
+services=
+if [ -n "$allow" ]; then
+	set -f # no globbing: a * must not expand to file names
+	for sv in $(echo "$allow" | tr ',' ' '); do
+		sv=${sv%.service}
+		printf '%s' "$sv" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$' || { echo "bad service name: $sv" >&2; exit 2; }
+		services="$services,$sv"
+	done
+	services=${services#,}
+	set +f
+fi
 server=${server%/}
 [ "$(id -u)" = 0 ] || { echo "run as root (use sudo)" >&2; exit 1; }
 [ "$(uname -s)" = Linux ] || { echo "Linux only" >&2; exit 1; }
@@ -140,7 +155,7 @@ if [ "$ai" = 1 ]; then
 			echo "AERO_ORCH_ADDR=$orch"
 			echo "AERO_TOKEN=$token"
 			echo "AERO_HOST_ID=$name"
-			echo "AERO_MAX_MODE=observe"
+			if [ -n "$services" ]; then echo "AERO_MAX_MODE=recommend"; echo "AERO_ALLOWED_SERVICES=$services"; echo "AERO_SUDO=1"; else echo "AERO_MAX_MODE=observe"; fi
 			echo "AERO_AI_PROVIDER=$provider"
 			echo "AERO_AI_MODEL=$model"
 			echo "AERO_AI_KEY=$key"
@@ -148,6 +163,14 @@ if [ "$ai" = 1 ]; then
 			true
 		} >/etc/aero-remediation/env
 	)
+	if [ -n "$services" ]; then
+		sc=$(command -v systemctl)
+		sudoers=$(mktemp)
+		{ echo 'Defaults:aero-remediation !requiretty'; for sv in $(echo "$services" | tr ',' ' '); do echo "aero-remediation ALL=(root) NOPASSWD: $sc restart -- $sv"; done; } >"$sudoers"
+		command -v visudo >/dev/null && visudo -cf "$sudoers" >/dev/null || { echo "could not validate the sudoers rule: not installing it" >&2; exit 1; }
+		install -m 440 "$sudoers" /etc/sudoers.d/aero-remediation
+		rm -f "$sudoers"
+	fi
 	cat >/etc/systemd/system/aero-remediation.service <<'UNIT'
 [Unit]
 Description=Aero Agent remediation agent
@@ -179,6 +202,7 @@ systemctl daemon-reload
 systemctl enable --now aero-agent
 [ "$ai" = 1 ] && systemctl enable --now aero-remediation
 echo "done: '$name' will appear on your dashboard within a minute."
-[ "$ai" = 1 ] && echo "The AI agent runs in observe mode: it investigates and explains alerts but changes nothing. Raise it on the Hosts page."
+if [ "$ai" = 1 ] && [ -n "$services" ]; then echo "The AI agent may propose restarting: $services. Every restart waits for your approval; set the server to Recommend on the Hosts page."
+elif [ "$ai" = 1 ]; then echo "The AI agent runs in observe mode: it investigates and explains alerts but changes nothing. Raise it on the Hosts page."; fi
 echo "Logs: journalctl -u aero-agent -f"
 exit 0

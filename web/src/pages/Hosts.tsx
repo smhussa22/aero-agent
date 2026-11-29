@@ -69,6 +69,7 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
   const toast = useToast()
   const [name, setName] = useState('')
   const [ai, setAi] = useState(false)
+  const [services, setServices] = useState('')
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -87,7 +88,10 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
   }
 
   const validName = /^[A-Za-z0-9._-]{1,100}$/.test(name)
-  const command = enrollment ? enrollment.command + (validName ? ` --name ${name}` : '') + (ai ? ' --ai' : '') : ''
+  const svcList = services.split(',').map((s) => s.trim()).filter(Boolean)
+  const validServices = svcList.every((s) => /^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$/.test(s))
+  const allow = ai && svcList.length > 0 && validServices
+  const command = enrollment ? enrollment.command + (validName ? ` --name ${name}` : '') + (ai ? ' --ai' : '') + (allow ? ` --allow-restart ${svcList.join(',')}` : '') : ''
   const copy = async () => {
     try { await navigator.clipboard.writeText(command); toast({ tone: 'good', title: 'Copied' }) }
     catch { toast({ tone: 'warn', title: 'Could not copy, select the text instead' }) }
@@ -107,6 +111,12 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
               <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
               <span className="small">Also install the AI agent (it asks for your AI provider and key on the server, and starts in observe-only mode)</span>
             </label>
+            {ai && (
+              <label className="field" style={{ maxWidth: 360 }}><span>Services the AI may restart, with your approval (optional)</span>
+                <input className="input" value={services} placeholder="nginx,postgresql" onChange={(e) => setServices(e.target.value)} aria-invalid={!validServices} />
+              </label>
+            )}
+            {ai && !validServices && <p className="hint" role="alert">Separate service names with commas; letters, digits, dots, dashes, @ and underscores only.</p>}
             {name !== '' && !validName && <p className="hint" role="alert">Use letters, digits, dots, dashes and underscores only.</p>}
             <div><button className="btn primary" onClick={create} disabled={busy}>{enrollment ? 'Make a new command' : 'Make an install command'}</button></div>
             <ErrorLine error={error} />
