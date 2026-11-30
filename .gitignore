@@ -56,3 +56,8 @@ deploy/docker/releases/
 .github/agents/impeccable-*
 .github/hooks/impeccable.json
 .github/skills/impeccable/
+
+# private keys and local tool state
+*.key
+*.pem
+.taste-skill/
