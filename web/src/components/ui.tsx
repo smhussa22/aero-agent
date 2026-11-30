@@ -85,7 +85,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 // ---- toasts ----
-type ToastItem = { id: number; tone: Tone; title: string; detail?: string }
+type ToastItem = { id: number; tone: Tone; title: string; detail?: string; href?: string }
 const ToastCtx = createContext<(t: Omit<ToastItem, 'id'>) => void>(() => {})
 export const useToast = () => useContext(ToastCtx)
 
@@ -100,10 +100,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {items.map((t) => (
+        {[...items].reverse().map((t) => (
           <div className="toast" key={t.id}>
             <Badge tone={t.tone}>{t.tone === 'crit' ? 'Critical' : t.tone === 'warn' ? 'Needs you' : t.tone === 'good' ? 'Done' : 'Note'}</Badge>
-            <div><strong>{t.title}</strong>{t.detail && <p>{t.detail}</p>}</div>
+            <div>
+              <strong>{t.title}</strong>
+              {t.detail && <p>{t.detail}</p>}
+              {t.href && <a className="small" href={t.href} onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))}>View details</a>}
+            </div>
             <button className="btn icon sm ghost" onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))} aria-label="Dismiss"><X size={16} /></button>
           </div>
         ))}

@@ -57,7 +57,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     for (const a of alerts) {
       if (announced.current.has(a.id)) continue
       announced.current.add(a.id)
-      toast({ tone: a.tone, title: a.title, detail: a.detail })
+      toast({ tone: a.tone, title: a.title, detail: a.detail, href: a.href })
       if (getSettings().notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(a.title, { body: a.detail.slice(0, 160), tag: a.id })
       }
