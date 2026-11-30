@@ -18,8 +18,7 @@ func TestIncidentDetailShowsTrigger(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE incidents SET rule_id = $1::uuid WHERE id = $2::uuid", a.RuleID, a.Incident); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO audit_log (org_id, actor, event, incident_id, details) VALUES ($1::uuid, 'system', 'incident_opened', $2::uuid,
-		'{"metric":"cpu.usage_percent","value":94.5,"threshold":90}')`, a.OrgID, a.Incident); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE incidents SET trigger_values = '{"metric":"cpu.usage_percent","value":94.5,"threshold":90}' WHERE id = $1::uuid`, a.Incident); err != nil {
 		t.Fatal(err)
 	}
 

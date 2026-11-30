@@ -34,7 +34,6 @@ func (s *Server) handleCreateEnrollment(w http.ResponseWriter, r *http.Request) 
 		fail(w, err)
 		return
 	}
-	s.auditNow(r.Context(), u.OrgID, u.Email, "enroll_code_created", map[string]any{})
 	cmd := fmt.Sprintf("curl -fsSL %s/install.sh | sudo sh -s -- --server %s --code %s", s.publicURL, s.publicURL, code)
 	writeJSON(w, http.StatusCreated, map[string]any{"code": code, "expires_at": expires, "command": cmd})
 }

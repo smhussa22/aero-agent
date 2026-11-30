@@ -46,7 +46,7 @@ type Tenant struct {
 	RuleID   string
 	Incident string
 	Action   string
-	Marker   string // appears in the incident summary, the action rationale and the audit event
+	Marker   string // appears in the incident summary, and the action rationale
 }
 
 // Seed creates a tenant and removes it when the test ends.
@@ -83,13 +83,10 @@ func Seed(t *testing.T, pool *pgxpool.Pool, name string) Tenant {
 		tn.HostID, tn.OrgID, "alert-"+tn.Marker, "summary "+tn.Marker).Scan(&tn.Incident))
 	must(pool.QueryRow(ctx, `INSERT INTO remediation_actions (incident_id, action_id, params, rationale, status, dangerous)
 		VALUES ($1::uuid, 'kill_process', '{"pid":"123"}', $2, 'awaiting_approval', true) RETURNING id::text`, tn.Incident, "rationale "+tn.Marker).Scan(&tn.Action))
-	_, err = pool.Exec(ctx, `INSERT INTO audit_log (org_id, actor, event, incident_id) VALUES ($1::uuid, 'tester', $2, $3::uuid)`,
-		tn.OrgID, "event "+tn.Marker, tn.Incident)
-	must(err)
 
 	t.Cleanup(func() {
 		// deleting the organization cascades to users, hosts, rules, incidents, actions and sessions;
-		// metrics have no foreign key, and the append-only audit rows are left behind by design
+		// metrics have no foreign key
 		pool.Exec(context.Background(), "DELETE FROM metrics WHERE host_id = $1", tn.HostID)
 		pool.Exec(context.Background(), "DELETE FROM orgs WHERE id = $1::uuid", tn.OrgID)
 	})

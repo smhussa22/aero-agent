@@ -23,13 +23,6 @@ func fail(w http.ResponseWriter, err error) {
 	writeErr(w, http.StatusInternalServerError, "internal error")
 }
 
-// audit records who did what; call it inside the same transaction as the change.
-func audit(ctx context.Context, tx pgx.Tx, orgID, actor, event string, incidentID *string, details map[string]any) error {
-	_, err := tx.Exec(ctx, "INSERT INTO audit_log (org_id, actor, event, incident_id, details) VALUES ($1::uuid, $2, $3, $4::uuid, $5)",
-		orgID, actor, event, incidentID, details)
-	return err
-}
-
 // hostInOrg is the gate for every route that names a host: a host in another organization looks exactly
 // like a host that does not exist.
 func (s *Server) hostInOrg(ctx context.Context, hostID, orgID string) (bool, error) {
@@ -99,10 +92,6 @@ func (s *Server) handleSetHostMode(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
-		}
-		if err := audit(r.Context(), tx, userFrom(r.Context()).OrgID, userFrom(r.Context()).Email, "host_mode_changed", nil,
-			map[string]any{"host": id, "mode": in.Mode}); err != nil {
-			return err
 		}
 		// delivered to the orchestrator only if the transaction commits
 		_, err = tx.Exec(r.Context(), "SELECT pg_notify('host_mode', $1)", id)
@@ -384,7 +373,7 @@ func (s *Server) handleGetIncident(w http.ResponseWriter, r *http.Request) {
 	var opened map[string]any
 	err := s.pool.QueryRow(r.Context(), `SELECT i.id::text, i.host_id, h.name, i.alert_id, i.status, COALESCE(i.summary, ''), i.opened_at,
 		COALESCE(r.name, ''), COALESCE(r.operator, ''), COALESCE(r.severity, ''), COALESCE(r.label, ''),
-		(SELECT a.details FROM audit_log a WHERE a.incident_id = i.id AND a.event = 'incident_opened' ORDER BY a.id LIMIT 1)
+		i.trigger_values
 		FROM incidents i JOIN hosts h ON h.id = i.host_id LEFT JOIN alert_rules r ON r.id = i.rule_id AND r.org_id = i.org_id
 		WHERE i.id = $1 AND i.org_id = $2::uuid`, id, userFrom(r.Context()).OrgID).
 		Scan(&inc.ID, &inc.HostID, &inc.HostName, &inc.AlertID, &inc.Status, &inc.Summary, &inc.OpenedAt,
@@ -432,7 +421,7 @@ type action struct {
 }
 
 // handleDecision approves or rejects a proposed action. Only an action that is awaiting
-// approval can be decided, and the decision, status change and audit entry commit together.
+// approval can be decided, and the decision and the status change commit together.
 func (s *Server) handleDecision(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Approved bool `json:"approved"`
@@ -468,9 +457,6 @@ func (s *Server) handleDecision(w http.ResponseWriter, r *http.Request) {
 		if _, err := tx.Exec(r.Context(), "UPDATE remediation_actions SET status = $1, updated_at = now() WHERE id = $2", next, id); err != nil {
 			return err
 		}
-		if err := audit(r.Context(), tx, org, actor, "action_"+next, &incident, map[string]any{"action": id}); err != nil {
-			return err
-		}
 		_, err = tx.Exec(r.Context(), "SELECT pg_notify('action_decision', $1)", id)
 		return err
 	})
@@ -498,7 +484,7 @@ func (s *Server) inTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return tx.Commit(ctx)
 }
 
-// trigger says what made an incident open, so the page can show it without anyone digging through the audit log.
+// trigger says what made an incident open, so the page can show it.
 type trigger struct {
 	Rule      string  `json:"rule"` // empty if the rule was deleted since
 	Metric    string  `json:"metric"`

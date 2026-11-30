@@ -166,13 +166,6 @@ func (s *Service) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return tx.Commit(ctx)
 }
 
-func auditTx(ctx context.Context, tx pgx.Tx, actor, event, incident string, details map[string]any) error {
-	_, err := tx.Exec(ctx, `INSERT INTO audit_log (org_id, actor, event, incident_id, details)
-		VALUES ((SELECT org_id FROM incidents WHERE id = $3::uuid), $1, $2, $3::uuid, $4)`,
-		actor, event, incident, details)
-	return err
-}
-
 // ownsIncident reports whether the incident belongs to host. Agents may only touch their own.
 func ownsIncident(ctx context.Context, tx pgx.Tx, incident, host string) (bool, error) {
 	var owner string
@@ -217,8 +210,7 @@ func (s *Service) handleReport(ctx context.Context, host string, r *aerov1.Incid
 				return err
 			}
 		}
-		return auditTx(ctx, tx, "agent:"+host, "incident_report", r.GetIncidentId(),
-			map[string]any{"proposals": len(r.GetProposals())})
+		return nil
 	})
 }
 
@@ -254,10 +246,6 @@ func (s *Service) handleUpdate(ctx context.Context, host string, u *aerov1.Actio
 		case aerov1.ActionStatus_ACTION_STATUS_ESCALATED:
 			_, err = tx.Exec(ctx, "UPDATE incidents SET status = 'escalated' WHERE id = $1::uuid AND status <> 'resolved'", u.GetIncidentId())
 		}
-		if err != nil {
-			return err
-		}
-		return auditTx(ctx, tx, "agent:"+host, "action_"+name, u.GetIncidentId(),
-			map[string]any{"proposal": u.GetProposalId(), "action": u.GetActionId(), "detail": clip(u.GetDetail()), "dry_run": u.GetDryRun()})
+		return err
 	})
 }

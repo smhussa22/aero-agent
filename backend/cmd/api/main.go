@@ -16,7 +16,6 @@ import (
 
 	"github.com/smhussa22/aero-agent/backend/internal/api"
 	"github.com/smhussa22/aero-agent/backend/internal/auth"
-	"github.com/smhussa22/aero-agent/backend/internal/mail"
 )
 
 func env(key, fallback string) string {
@@ -79,9 +78,6 @@ func main() {
 	server.WithGateway(os.Getenv("GATEWAY_PUBLIC_ADDR"))
 	if dir := os.Getenv("RELEASES_DIR"); dir != "" {
 		server.WithReleases(dir)
-	}
-	if key := os.Getenv("RESEND_API_KEY"); key != "" {
-		server.WithMailer(mail.Resend{APIKey: key, From: os.Getenv("MAIL_FROM")})
 	}
 	// WEB_DIR serves the built web app from this same origin, so the browser never needs CORS
 	if dir := os.Getenv("WEB_DIR"); dir != "" {

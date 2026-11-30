@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -74,45 +73,6 @@ func (s *Server) handlePending(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = append(out, p)
-	}
-	writeJSON(w, http.StatusOK, out)
-}
-
-// handleAudit returns the newest audit entries. The log is append-only, so this is read-only by construction.
-func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
-	limit := 50
-	if v := r.URL.Query().Get("limit"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 || n > 500 {
-			writeErr(w, http.StatusBadRequest, "limit must be 1 to 500")
-			return
-		}
-		limit = n
-	}
-	rows, err := s.pool.Query(r.Context(), `SELECT id, at, actor, event, COALESCE(incident_id::text, ''), details
-		FROM audit_log WHERE org_id = $2::uuid ORDER BY id DESC LIMIT $1`, limit, userFrom(r.Context()).OrgID)
-	if err != nil {
-		fail(w, err)
-		return
-	}
-	defer rows.Close()
-
-	type entry struct {
-		ID         int64          `json:"id"`
-		At         time.Time      `json:"at"`
-		Actor      string         `json:"actor"`
-		Event      string         `json:"event"`
-		IncidentID string         `json:"incident_id"`
-		Details    map[string]any `json:"details"`
-	}
-	out := []entry{}
-	for rows.Next() {
-		var e entry
-		if err := rows.Scan(&e.ID, &e.At, &e.Actor, &e.Event, &e.IncidentID, &e.Details); err != nil {
-			fail(w, err)
-			return
-		}
-		out = append(out, e)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
