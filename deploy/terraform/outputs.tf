@@ -29,6 +29,6 @@ output "certificate_command" {
 }
 
 output "first_admin" {
-  description = "After the server finishes booting (a few minutes), invite the first admin from a shell on it, then sign in with that email address."
-  value       = "cd /opt/aero/repo/deploy/docker && sudo docker compose run --rm tools userctl invite you@example.com admin --new-org 'Your team'"
+  description = "After the server finishes booting (a few minutes), open the site and sign up. Then set signup_open to false and apply, so nobody else can."
+  value       = "Sign up on the site with the email you want as admin, then set signup_open = false."
 }

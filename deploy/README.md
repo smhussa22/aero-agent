@@ -24,7 +24,7 @@ provider (for example WorkOS AuthKit) with the redirect URL `<PUBLIC_URL>/auth/c
 id and client secret in `.env`. Then let yourself in and register a server:
 
 ```sh
-docker compose run --rm tools userctl invite you@example.com admin --new-org "Your team"
+# open the site and sign up (SIGNUP_OPEN=1 in .env); then set SIGNUP_OPEN=0 and restart to close sign-up
 docker compose run --rm -T tools hostctl add web-1     # prints that server's token once
 ```
 

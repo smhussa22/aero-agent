@@ -2,8 +2,7 @@
 #   ./gen-certs.sh localhost host.docker.internal
 #   cp try/env.try .env
 #   docker compose -f docker-compose.yml -f docker-compose.try.yml up -d --build
-#   docker compose -f docker-compose.yml -f docker-compose.try.yml run --rm tools userctl invite you@example.com admin --new-org "Try"
-# then open https://localhost:8080 (accept the self-signed certificate warning) and sign in as you@example.com / password.
+# then open https://localhost:8080 (accept the self-signed certificate warning) and sign up.
 services:
   dex:
     image: ghcr.io/dexidp/dex:v2.41.1

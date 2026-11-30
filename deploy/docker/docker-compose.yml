@@ -3,8 +3,7 @@
 #   ./gen-certs.sh localhost            (or your domain / IP; use a real certificate in production)
 #   cp .env.example .env                (set POSTGRES_PASSWORD)
 #   docker compose up -d --build
-#   docker compose run --rm tools userctl invite you@example.com admin --new-org "Your team"
-#   (then sign in with that email address; set the OIDC_* values in .env first)
+#   (then open the site and sign up; set the OIDC_* or SUPABASE_* values in .env first)
 #
 # Only the web app and the two agent-facing gRPC ports are published. The database and Kafka stay on the
 # private compose network. Every service runs as an unprivileged user with a read-only filesystem.
@@ -134,8 +133,6 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       SIGNUP_OPEN: ${SIGNUP_OPEN:-0}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: ${MAIL_FROM:-}
       GATEWAY_PUBLIC_ADDR: ${GATEWAY_PUBLIC_ADDR:-}
       RELEASES_DIR: /releases
     volumes: [certs:/certs:ro, ./releases:/releases:ro]

@@ -99,7 +99,7 @@ variable "oidc_client_secret_parameter" {
 }
 
 variable "signup_open" {
-  description = "true: anyone who signs in gets their own organization. false: only invited email addresses can sign in."
+  description = "true: anyone who signs in gets their own organization. false: nobody new can sign up. Keep it true until you have signed up yourself, then set it to false."
   type        = bool
   default     = false
 }
