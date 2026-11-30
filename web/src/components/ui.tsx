@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, OctagonAlert, X } from 'lucide-react'
 
 export type Tone = 'good' | 'warn' | 'crit' | 'info' | 'neutral'
@@ -54,7 +55,8 @@ function useDialog(onClose: () => void) {
 
 export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useDialog(onClose)
-  return (
+  // portal to body: an ancestor with backdrop-filter would otherwise become the containing block of position:fixed
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="drawer" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -64,13 +66,15 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
         </header>
         <div className="body">{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useDialog(onClose)
-  return (
+  // portal to body: an ancestor with backdrop-filter would otherwise become the containing block of position:fixed
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -80,7 +84,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 

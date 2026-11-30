@@ -38,7 +38,7 @@ function Bell_() {
       </button>
       {open && (
         <Drawer title="Alerts" onClose={() => setOpen(false)}>
-          {alerts.length === 0 ? <Empty title="All quiet">Nothing needs your attention right now.</Empty> : (
+          {alerts.length === 0 ? <Empty title="No alerts">Nothing needs attention.</Empty> : (
             <ul className="list">
               {alerts.map((a) => (
                 <li key={a.id}>

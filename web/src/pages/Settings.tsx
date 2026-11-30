@@ -41,7 +41,7 @@ export function SettingsPage() {
 
         <section className="card stack" aria-labelledby="s-alerts">
           <h2 id="s-alerts">Alerts</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>New alerts always appear in the bell and as a pop-up while this tab is open. Turn this on to also get a desktop notification when the tab is in the background.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Also notify on the desktop when this tab is in the background.</p>
           <label className="toggle"><input type="checkbox" checked={s.notify && permission === 'granted'} onChange={(e) => toggleNotify(e.target.checked)} disabled={permission === 'unsupported'} /> Desktop notifications</label>
           {permission === 'denied' && <p className="hint">Your browser is blocking notifications for this site.</p>}
           {permission === 'unsupported' && <p className="hint">This browser does not support notifications.</p>}
@@ -49,13 +49,13 @@ export function SettingsPage() {
 
         <section className="card stack" aria-labelledby="s-ai">
           <h2 id="s-ai">Your AI</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>Powers the assistant chat. Aero never stores or sees this key. It is only sent from your browser to the provider you choose.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Used by the assistant. Sent only from your browser to your provider.</p>
           <AiSetup />
         </section>
 
         <section className="card stack" aria-labelledby="s-data">
           <h2 id="s-data">This browser’s data</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>Layouts and settings live here. Clear them if you share this computer.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Layouts and settings. Clear them on a shared computer.</p>
           <div className="row">
             <button className="btn" onClick={() => { aiKey.clear(); toast({ tone: 'info', title: 'AI key forgotten' }) }}>Forget AI key</button>
             <button className="btn danger" onClick={() => { if (confirm('Clear all saved layouts and settings in this browser?')) { localStorage.clear(); sessionStorage.clear(); location.href = '/' } }}>Clear everything</button>

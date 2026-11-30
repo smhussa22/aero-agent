@@ -7,9 +7,9 @@ import { Badge, Empty, ErrorLine, useToast } from '../components/ui'
 import { isAdmin } from '../components/status'
 
 const MODES: { value: Host['mode']; label: string; hint: string }[] = [
-  { value: 'observe', label: 'Observe', hint: 'The AI agent investigates and explains, but never changes anything.' },
-  { value: 'recommend', label: 'Recommend', hint: 'It proposes fixes and waits for you to approve each one.' },
-  { value: 'autonomous', label: 'Autonomous', hint: 'It runs safe, allowlisted fixes by itself. Dangerous ones still need you.' },
+  { value: 'observe', label: 'Observe', hint: 'Investigates and explains. Changes nothing.' },
+  { value: 'recommend', label: 'Recommend', hint: 'Proposes fixes. You approve each one.' },
+  { value: 'autonomous', label: 'Autonomous', hint: 'Runs safe fixes itself. Dangerous ones ask first.' },
 ]
 
 export function HostsPage() {
@@ -26,11 +26,11 @@ export function HostsPage() {
 
   return (
     <div className="page">
-      <div className="page-head"><div className="grow"><h1>Hosts</h1><p>Each server’s permission mode decides how much its AI agent may do. The agent’s own local setting can lower it further, never raise it.</p></div></div>
+      <div className="page-head"><div className="grow"><h1>Hosts</h1></div></div>
       <ErrorLine error={error ?? saveError} />
 
       {hosts.length === 0 ? (
-        <div className="card"><Empty title="No hosts yet">{loading ? 'Loading…' : 'Add your first server below.'}</Empty></div>
+        <div className="card"><Empty title="No hosts yet">{loading ? 'Loading…' : 'Add one below.'}</Empty></div>
       ) : (
         <div className="stack">
           {hosts.map((h) => {
@@ -103,8 +103,8 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
       <div className="card stack">
         {!admin ? <p className="small" style={{ color: 'var(--ink-2)' }}>Only an admin can add a server.</p> : (
           <>
-            <p className="small" style={{ color: 'var(--ink-2)' }}>Run one command as root on a Linux server (x86-64 or ARM, with systemd). It installs the monitoring agent and connects it to your account. The command works once and expires in 15 minutes.</p>
-            <label className="field" style={{ maxWidth: 360 }}><span>Server name (optional, defaults to its hostname)</span>
+            <p className="small" style={{ color: 'var(--ink-2)' }}>Run this as root on a Linux server with systemd. It works once and expires in 15 minutes.</p>
+            <label className="field" style={{ maxWidth: 360 }}><span>Name (optional)</span>
               <input className="input" value={name} maxLength={100} placeholder="web-1" onChange={(e) => setName(e.target.value)} aria-invalid={name !== '' && !validName} />
             </label>
             <label className="toggle" style={{ minHeight: 36 }}>
@@ -112,7 +112,7 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
               <span className="small">Also install the AI agent (it asks for your AI provider and key on the server, and starts in observe-only mode)</span>
             </label>
             {ai && (
-              <label className="field" style={{ maxWidth: 360 }}><span>Services the AI may restart, with your approval (optional)</span>
+              <label className="field" style={{ maxWidth: 360 }}><span>Services the AI may restart (optional)</span>
                 <input className="input" value={services} placeholder="nginx,postgresql" onChange={(e) => setServices(e.target.value)} aria-invalid={!validServices} />
               </label>
             )}
@@ -125,7 +125,7 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
                 <pre className="mono card" style={{ margin: 0, overflow: 'auto', background: 'var(--surface-2)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{command}</pre>
                 <div className="row"><button className="btn" onClick={copy}>Copy command</button>
                   <span className="muted small" role="status">{joined ? `${joined.name} is connected.` : 'Waiting for the server to report in…'}</span></div>
-                <p className="hint">{ai ? 'The AI key stays on that server and never reaches this dashboard.' : 'Tick “Also install the AI agent” above to have your own AI investigate alerts on that server.'}</p>
+                <p className="hint">{ai ? 'The key stays on that server.' : 'Tick “Also install the AI agent” to add AI investigation.'}</p>
               </>
             )}
           </>

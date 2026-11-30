@@ -65,7 +65,7 @@ export function AiSetup({ onSaved }: { onSaved?: () => void }) {
         Remember on this device
       </label>
       <p className="hint">
-        Your key stays in this browser ({remember ? 'saved on this device until you forget it' : 'cleared when you close the tab'}) and goes only to your AI provider. Aero’s server never receives it, and it is not part of exported layouts.
+        Stays in this browser ({remember ? 'saved until you forget it' : 'cleared when you close the tab'}) and goes only to your provider.
       </p>
       <ErrorLine error={error} />
       {saved && !error && <p className="hint" role="status">Saved.</p>}
@@ -92,7 +92,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
     return (
       <div>
         <p className="small" style={{ marginBottom: 'var(--s-3)', color: 'var(--ink-2)' }}>
-          Chat with your own AI about your servers. Add a provider and key to start; they stay in this browser.
+          Add a provider and key to start.
         </p>
         <AiSetup />
       </div>
