@@ -76,6 +76,9 @@ func main() {
 		slog.Warn("neither SUPABASE_URL nor OIDC_ISSUER is set: nobody can sign in")
 	}
 	server.WithGateway(os.Getenv("GATEWAY_PUBLIC_ADDR"))
+	if useTLS {
+		server.WithCertFile(certFile)
+	}
 	if dir := os.Getenv("RELEASES_DIR"); dir != "" {
 		server.WithReleases(dir)
 	}

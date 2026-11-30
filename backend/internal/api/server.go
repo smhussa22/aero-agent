@@ -37,6 +37,7 @@ type Server struct {
 	publicOrigin    string        // scheme and host of publicURL: the only origin allowed to change things with a cookie
 	gateway         string        // host:port new servers stream metrics to; empty disables enrollment
 	releasesDir     string        // agent binaries served at /releases/; empty: not served
+	certFile        string        // public TLS certificate served at /server.crt; empty: not served
 	supabaseURL     string        // Supabase project the login page signs in with; empty: not used
 	supabaseAnonKey string        // that project's public anon key
 
@@ -189,6 +190,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/config", s.handleConfig)
 	mux.HandleFunc("POST /auth/session", s.sessionRoute)
 	mux.HandleFunc("GET /install.sh", s.handleInstallScript)
+	mux.HandleFunc("GET /server.crt", s.handleServerCert)
 	if s.releasesDir != "" {
 		mux.HandleFunc("GET /releases/{file}", s.handleReleases)
 	}

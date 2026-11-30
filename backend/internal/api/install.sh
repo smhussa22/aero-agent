@@ -105,6 +105,12 @@ field() { printf '%s' "$reply" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
 token=$(field token) gateway=$(field gateway) orch=$(field orchestrator)
 [ -n "$token" ] && [ -n "$gateway" ] || { echo "unexpected reply from the server" >&2; exit 1; }
 
+# a self-signed server certificate (a try-out setup) is handed out over the connection we just verified, so the agents trust it too
+if [ -z "$cacert" ] && cu "$server/server.crt" -o "$tmp/server.crt" 2>/dev/null && openssl x509 -in "$tmp/server.crt" -noout 2>/dev/null &&
+	[ "$(openssl x509 -in "$tmp/server.crt" -noout -issuer | sed 's/^issuer=//')" = "$(openssl x509 -in "$tmp/server.crt" -noout -subject | sed 's/^subject=//')" ]; then
+	cacert=$tmp/server.crt
+fi
+
 # the root-only env files hold the token (and the key); the units load them, nothing sensitive sits in a unit
 cacert_line() { [ -n "$cacert" ] && echo "AERO_CA_CERT=/etc/aero-agent/server.crt"; true; }
 install -d -m 755 /etc/aero-agent
@@ -167,7 +173,9 @@ if [ "$ai" = 1 ]; then
 		sc=$(command -v systemctl)
 		sudoers=$(mktemp)
 		{ echo 'Defaults:aero-remediation !requiretty'; for sv in $(echo "$services" | tr ',' ' '); do echo "aero-remediation ALL=(root) NOPASSWD: $sc restart -- $sv"; done; } >"$sudoers"
-		command -v visudo >/dev/null && visudo -cf "$sudoers" >/dev/null || { echo "could not validate the sudoers rule: not installing it" >&2; exit 1; }
+		command -v visudo >/dev/null || { echo "could not validate the sudoers rule: not installing it" >&2; exit 1; }
+		# sudo-rs (Ubuntu 26.04) rejects !requiretty, which only old sudo needs: retry without it
+		visudo -cf "$sudoers" >/dev/null 2>&1 || { sed -i 1d "$sudoers"; visudo -cf "$sudoers" >/dev/null || { echo "could not validate the sudoers rule: not installing it" >&2; exit 1; }; }
 		install -m 440 "$sudoers" /etc/sudoers.d/aero-remediation
 		rm -f "$sudoers"
 	fi
@@ -199,8 +207,9 @@ UNIT
 fi
 
 systemctl daemon-reload
-systemctl enable --now aero-agent
-[ "$ai" = 1 ] && systemctl enable --now aero-remediation
+# restart, not just start: a reinstall must pick up the new token and address
+systemctl enable aero-agent && systemctl restart aero-agent
+[ "$ai" = 1 ] && { systemctl enable aero-remediation && systemctl restart aero-remediation; }
 echo "done: '$name' will appear on your dashboard within a minute."
 if [ "$ai" = 1 ] && [ -n "$services" ]; then echo "The AI agent may propose restarting: $services. Every restart waits for your approval; set the server to Recommend on the Hosts page."
 elif [ "$ai" = 1 ]; then echo "The AI agent runs in observe mode: it investigates and explains alerts but changes nothing. Raise it on the Hosts page."; fi
