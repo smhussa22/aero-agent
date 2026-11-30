@@ -48,6 +48,25 @@ It never leaves the host, but add TLS if you split the stack across machines.
 
 Back up the `pgdata` volume. Upgrade with `git pull && docker compose up -d --build`; migrations run first.
 
+## Cheapest: one small VPS
+
+Any Ubuntu or Debian VPS with **4 GB RAM** (Kafka and TimescaleDB are the heavy parts; roughly $5 to $8 a month at the
+budget providers, check current prices) runs the whole stack. Open ports 8080, 50051 and 50052 in its firewall.
+
+```sh
+git clone <this repo> && cd aero-agent/deploy/docker
+sudo sh vps-setup.sh <public ip or domain> <supabase url> <supabase anon key>
+```
+
+It installs Docker, adds a small swap file, makes a certificate and a random database password, writes `.env` and
+starts the stack. Sign-in is Supabase (a free project works): add `https://<your host>:8080` under Authentication >
+URL Configuration. Sign up, then set `SIGNUP_OPEN=0` in `.env` and run `docker compose up -d`. With no `releases/` files on
+the server, the one-line installer fetches the agent binaries from the project's public GitHub releases.
+
+The certificate is self-signed, so browsers warn. Put a real certificate at `certs/server.crt` and `certs/server.key`
+(for example Let's Encrypt for a domain) to remove the warning and drop `--cacert` on monitored servers.
+
 ## Terraform on AWS
 
-See `terraform/README.md`.
+See `terraform/README.md`. It defaults to a `t3.large`, which costs far more than a small VPS; lower `instance_type`
+if you use it.

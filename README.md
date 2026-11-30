@@ -51,14 +51,27 @@ You need Docker. This starts the whole stack on one machine:
 ```sh
 cd deploy/docker
 ./gen-certs.sh localhost
-cp .env.example .env            # set POSTGRES_PASSWORD
+cp .env.example .env            # set POSTGRES_PASSWORD, SUPABASE_URL, SUPABASE_ANON_KEY and SIGNUP_OPEN=1
 docker compose up -d --build
 # then open the site and sign up; set SIGNUP_OPEN=0 in .env afterwards to close sign-up
 ```
 
 Open <https://localhost:8080> (your browser will warn about the self-signed certificate). Then
-register a server and install the agents on it: `docs/install-agents.md`. For a real deployment, including
-AWS with Terraform, see `deploy/README.md`.
+register a server and install the agents on it: `docs/install-agents.md`.
+
+**See it work.** On a Linux machine with an agent installed (Hosts page, "Make an install command", tick the AI
+agent and allow `chaos-cpu,chaos-mem`), start a runaway process and watch the alert, the AI's diagnosis and the
+approval request appear:
+
+```sh
+sudo sh deploy/docker/try/chaos.sh start cpu     # also: mem, disk, all;  stop  to clean up
+```
+
+Set the server to **Recommend** on the Hosts page first, so the proposed fix waits for your approval.
+
+**Deploy it cheaply.** One small VPS (4 GB RAM) runs the whole stack with a single script:
+`sudo sh deploy/docker/vps-setup.sh <ip or domain> <supabase url> <anon key>`. Details, and the AWS Terraform
+option, are in `deploy/README.md`.
 
 The dashboard is customizable: drag, resize and add widgets, keep several views, export a layout as JSON, and
 chat with your own AI about your servers (paste a key; it stays in your browser).
