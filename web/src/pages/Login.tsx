@@ -41,7 +41,7 @@ export function LoginPage() {
     <main className="login">
       <div className="login-grid">
       <section className="login-pitch" aria-label="About Aero Agent">
-        <div className="brand" style={{ padding: 0 }}><span className="brand-mark" aria-hidden>▲</span> Aero Agent</div>
+        <div className="brand" style={{ padding: 0 }}>Aero Agent</div>
         <h2>Watch your servers. Let your own AI help fix them.</h2>
         <ul>
           <li><strong>One command to install.</strong> Paste it on a Linux server and it shows up on your dashboard.</li>

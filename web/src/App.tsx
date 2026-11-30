@@ -83,7 +83,7 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <nav className={`nav ${menu ? 'open' : ''}`} aria-label="Main">
-        <div className="brand"><span className="brand-mark" aria-hidden>▲</span> Aero Agent</div>
+        <div className="brand">Aero Agent</div>
         {NAV.map((n) => (
           <a key={n.href} className="item" href={n.href} aria-current={(hash.startsWith(n.href) || (n.href === '#/dashboard' && !NAV.some((x) => hash.startsWith(x.href)))) ? 'page' : undefined}>
             <n.icon size={18} aria-hidden /> {n.label}
