@@ -90,7 +90,7 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
           </a>
         ))}
         <div className="spacer" />
-        <p className="small muted" style={{ padding: '0 var(--s-3)', overflowWrap: 'anywhere' }}>{user.email}<br />{user.org.name} · {user.role === 'admin' ? 'Admin' : 'Viewer, read-only'}</p>
+        <p className="small muted" style={{ padding: '0 var(--s-3)', overflowWrap: 'anywhere' }}>{user.email}</p>
         <button className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={onLogout}><LogOut size={18} aria-hidden /> Sign out</button>
       </nav>
       <div className="main">
