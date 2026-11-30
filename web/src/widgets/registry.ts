@@ -1,10 +1,10 @@
 import type { ComponentType, FC } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Activity, BellRing, Gauge, HardDrive, History, MessagesSquare, NotebookPen, Server, ShieldCheck, Siren } from 'lucide-react'
+import { Activity, BellRing, Gauge, HardDrive, MessagesSquare, NotebookPen, Server, ShieldCheck, Siren } from 'lucide-react'
 import { metricName, splitKey, type Unit } from '../lib/format'
 import { StatWidget } from './StatWidget'
 import { ChartWidget } from './ChartWidget'
-import { MetersWidget, HostsWidget, IncidentsWidget, ApprovalsWidget, AlertsWidget, AuditWidget } from './feeds'
+import { MetersWidget, HostsWidget, IncidentsWidget, ApprovalsWidget, AlertsWidget } from './feeds'
 import { ChatWidget } from './ChatWidget'
 import { NotesWidget } from './NotesWidget'
 
@@ -62,8 +62,6 @@ const list: WidgetDef[] = [
     size: { w: 6, h: 5, minW: 3, minH: 3 }, fields: [], Component: ApprovalsWidget },
   { type: 'alerts', title: 'Alert feed', description: 'What needs your attention: approvals, escalations, AI findings and silent hosts.', icon: BellRing,
     size: { w: 4, h: 5, minW: 3, minH: 3 }, fields: [], Component: AlertsWidget },
-  { type: 'audit', title: 'Audit log', description: 'The append-only record of what the system and people did.', icon: History,
-    size: { w: 6, h: 5, minW: 3, minH: 3 }, fields: [], Component: AuditWidget },
   { type: 'chat', title: 'AI assistant', description: 'Chat with your own AI about your servers. Uses your key, from this browser.', icon: MessagesSquare,
     size: { w: 6, h: 6, minW: 3, minH: 4 }, fields: [], Component: ChatWidget },
   { type: 'notes', title: 'Notes', description: 'A scratchpad for runbook links, on-call details or anything else.', icon: NotebookPen,

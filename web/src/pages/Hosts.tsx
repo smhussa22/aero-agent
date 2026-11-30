@@ -101,7 +101,7 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
     <>
       <h2 style={{ margin: 'var(--s-6) 0 var(--s-3)' }}>Add a server</h2>
       <div className="card stack">
-        {!admin ? <p className="small" style={{ color: 'var(--ink-2)' }}>Ask an admin of your team to add a server.</p> : (
+        {!admin ? <p className="small" style={{ color: 'var(--ink-2)' }}>Only an admin can add a server.</p> : (
           <>
             <p className="small" style={{ color: 'var(--ink-2)' }}>Run one command as root on a Linux server (x86-64 or ARM, with systemd). It installs the monitoring agent and connects it to your account. The command works once and expires in 15 minutes.</p>
             <label className="field" style={{ maxWidth: 360 }}><span>Server name (optional, defaults to its hostname)</span>

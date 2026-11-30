@@ -28,7 +28,6 @@ export function defaultDashboards(): Dashboards {
       w('approvals', 7, 3, 5, 4),
       w('chart', 0, 7, 8, 6, { range: '3600', m1: 'cpu.usage_percent|', m2: 'memory.used_percent|' }),
       w('alerts', 8, 7, 4, 6),
-      w('audit', 0, 13, 12, 6),
     ],
   }
   return { activeId: overview.id, views: [overview] }

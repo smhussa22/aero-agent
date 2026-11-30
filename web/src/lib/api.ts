@@ -23,11 +23,7 @@ export type Pending = {
   id: string; incident_id: string; host_id: string; host_name: string; action_id: string; params: Record<string, string>
   rationale: string; dangerous: boolean; summary: string; created_at: string
 }
-export type AuditEntry = { id: number; at: string; actor: string; event: string; incident_id: string; details: Record<string, unknown> }
 export type User = { id: string; email: string; role: 'admin' | 'viewer'; org: { id: string; name: string } }
-export type Member = { id: string; email: string; role: 'admin' | 'viewer'; created_at: string }
-export type Invite = { id: string; email: string; role: 'admin' | 'viewer'; expires_at: string }
-export type Team = { members: Member[]; invites: Invite[] }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message) }

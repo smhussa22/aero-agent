@@ -1,11 +1,15 @@
 import { useState } from 'react'
+import { api, current } from '../lib/api'
+import { isAdmin } from '../components/status'
 import { aiKey, updateSettings, useSettings } from '../lib/settings'
 import { AiSetup } from '../components/ChatPanel'
-import { useToast } from '../components/ui'
+import { ErrorLine, Modal, useToast } from '../components/ui'
 
 export function SettingsPage() {
   const s = useSettings()
   const toast = useToast()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const org = current.get()?.org.name ?? ''
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('Notification' in window ? Notification.permission : 'unsupported')
 
   const toggleNotify = async (on: boolean) => {
@@ -57,7 +61,36 @@ export function SettingsPage() {
             <button className="btn danger" onClick={() => { if (confirm('Clear all saved layouts and settings in this browser?')) { localStorage.clear(); sessionStorage.clear(); location.href = '/' } }}>Clear everything</button>
           </div>
         </section>
+
+        {isAdmin() && (
+          <section className="card stack" aria-labelledby="s-delete">
+            <h2 id="s-delete">Delete everything</h2>
+            <p className="small" style={{ color: 'var(--ink-2)' }}>Erases every server, metric, rule and incident in {org}, and signs you out. Agents stop working. This cannot be undone.</p>
+            <div><button className="btn danger" onClick={() => setConfirmDelete(true)}>Delete all data…</button></div>
+          </section>
+        )}
       </div>
+      {confirmDelete && <DeleteDialog name={org} onClose={() => setConfirmDelete(false)} />}
     </div>
+  )
+}
+
+function DeleteDialog({ name, onClose }: { name: string; onClose: () => void }) {
+  const [typed, setTyped] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await api('/api/org/delete', { method: 'POST', body: { confirm: typed } }); current.set(null); location.href = '/' }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not delete.') }
+  }
+  return (
+    <Modal title="Delete all data?" onClose={onClose}>
+      <form className="stack" onSubmit={go}>
+        <p>Type <strong>{name}</strong> to confirm.</p>
+        <input className="input" aria-label="Organization name" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+        <ErrorLine error={error} />
+        <div className="row"><button className="btn danger" type="submit" disabled={typed !== name}>Delete everything</button><button type="button" className="btn" onClick={onClose}>Cancel</button></div>
+      </form>
+    </Modal>
   )
 }
