@@ -291,3 +291,19 @@ a.card:hover, button.card:hover, .card.link:hover { transform: translateY(-2px);
   .meter > i, .badge { forced-color-adjust: none; }
   .card, .btn, .input { border-color: CanvasText; }
 }
+
+.md { overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md pre, .md table, .md blockquote { margin: 0 0 var(--s-3); }
+.md ul, .md ol { padding-left: 1.25em; }
+.md li + li { margin-top: 4px; }
+.md h1, .md h2, .md h3, .md h4 { font-size: 15px; font-weight: 600; margin: var(--s-4) 0 var(--s-2); }
+.md code { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; padding: 1px 5px; border-radius: 4px; background: var(--line); }
+.md pre { overflow-x: auto; padding: var(--s-3); border-radius: var(--r); background: var(--line); white-space: pre; }
+.md pre code { padding: 0; background: none; }
+.md blockquote { padding-left: var(--s-3); border-left: 2px solid var(--line); color: var(--ink-2); }
+.md table { border-collapse: collapse; font-size: 14px; }
+.md th, .md td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.md a { text-decoration: underline; }
+.msg:has(.md) { white-space: normal; }

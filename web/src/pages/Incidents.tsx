@@ -6,6 +6,7 @@ import { chat } from '../lib/chatStore'
 import { useLive } from '../lib/live'
 import { usePoll } from '../lib/poll'
 import { Badge, Empty, ErrorLine, type Tone } from '../components/ui'
+import { Markdown } from '../components/Markdown'
 import { DecisionButtons, IncidentBadge, paramsText } from '../components/status'
 
 const ACTION_TONE: Record<string, { tone: Tone; label: string }> = {
@@ -44,7 +45,7 @@ function List() {
             <div className="row" style={{ gap: 'var(--s-2)', marginBottom: 'var(--s-2)' }}>
               <IncidentBadge status={i.status} /><strong>{i.host_name}</strong><span className="muted small">{timeAgo(i.opened_at)}</span>
             </div>
-            <p style={{ color: 'var(--ink-2)', overflowWrap: 'anywhere' }}>{i.summary || 'No summary yet.'}</p>
+            <div style={{ color: 'var(--ink-2)' }}>{i.summary ? <Markdown>{i.summary}</Markdown> : 'No summary yet.'}</div>
           </a>
         ))}</div>}
     </div>
@@ -88,7 +89,7 @@ function Detail({ id }: { id: string }) {
 
           <div className="card" style={{ marginBottom: 'var(--s-5)' }}>
             {data.summary
-              ? <p style={{ maxWidth: '62ch', overflowWrap: 'anywhere' }}>{data.summary}</p>
+              ? <div style={{ maxWidth: '62ch' }}><Markdown>{data.summary}</Markdown></div>
               : <>
                 <p style={{ maxWidth: '62ch' }}>No diagnosis yet.</p>
                 <p className="hint" style={{ marginTop: 'var(--s-2)', maxWidth: '62ch' }}>
