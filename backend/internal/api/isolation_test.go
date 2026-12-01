@@ -89,7 +89,7 @@ func TestTenantIsolation(t *testing.T) {
 	}
 
 	// ---- lists show only the caller's own data, in both directions ----
-	lists := []string{"/api/hosts", "/api/rules", "/api/incidents", "/api/approvals/pending", "/api/audit"}
+	lists := []string{"/api/hosts", "/api/rules", "/api/incidents", "/api/approvals/pending"}
 	for _, path := range lists {
 		_, bodyB := call(b.Token, "GET", path, "")
 		for _, leak := range []string{a.Marker, a.HostID, a.RuleID, a.Incident, a.Action, a.OrgID} {
@@ -111,7 +111,6 @@ func TestTenantIsolation(t *testing.T) {
 		{"rules", "/api/rules", a.RuleID},
 		{"incidents", "/api/incidents", a.Incident},
 		{"pending approvals", "/api/approvals/pending", a.Action},
-		{"audit", "/api/audit", a.Marker},
 		{"incident detail", "/api/incidents/" + a.Incident, a.Action},
 		{"latest", "/api/hosts/" + a.HostID + "/latest", "cpu.usage_percent"},
 		{"metrics", "/api/hosts/" + a.HostID + "/metrics?metric=cpu.usage_percent", "42"},
@@ -126,8 +125,8 @@ func TestTenantIsolation(t *testing.T) {
 	if status, body := call(a.Token, "POST", "/api/actions/"+a.Action+"/decision", `{"approved":false}`); status != http.StatusOK {
 		t.Errorf("owner cannot decide its own action: %d %s", status, body)
 	}
-	if got := scalar("SELECT org_id::text FROM audit_log WHERE event = 'action_rejected' AND incident_id = $1::uuid", a.Incident); got != a.OrgID {
-		t.Errorf("the decision was audited under organization %s, want %s", got, a.OrgID)
+	if got := scalar("SELECT status FROM remediation_actions WHERE id = $1::uuid", a.Action); got != "rejected" {
+		t.Errorf("the decision left the action %q, want rejected", got)
 	}
 
 	// garbage ids are rejected, never a server error

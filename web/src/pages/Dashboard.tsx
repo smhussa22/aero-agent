@@ -28,7 +28,6 @@ export function defaultDashboards(): Dashboards {
       w('approvals', 7, 3, 5, 4),
       w('chart', 0, 7, 8, 6, { range: '3600', m1: 'cpu.usage_percent|', m2: 'memory.used_percent|' }),
       w('alerts', 8, 7, 4, 6),
-      w('audit', 0, 13, 12, 6),
     ],
   }
   return { activeId: overview.id, views: [overview] }
@@ -83,7 +82,7 @@ export function DashboardPage() {
       <div className="page-head">
         <div className="grow">
           <h1>Dashboard</h1>
-          <p>{editing ? 'Drag a widget by its title to move it, pull the corner to resize it.' : 'Everything is live. Customize it to show what matters to you.'}</p>
+          {editing && <p>Drag a title to move, pull a corner to resize.</p>}
         </div>
         <div className="tools">
           {editing && <button className="btn" onClick={() => setGallery(true)}><Plus size={16} aria-hidden /> Add widget</button>}
@@ -95,8 +94,7 @@ export function DashboardPage() {
 
       {!live.loading && live.hosts.length === 0 && (
         <section className="card" style={{ marginBottom: 'var(--s-5)', borderColor: 'var(--accent)' }} aria-label="Connect your first server">
-          <h2>Welcome. Let’s connect your first server.</h2>
-          <p style={{ color: 'var(--ink-2)', maxWidth: '62ch', marginTop: 'var(--s-1)' }}>It takes one command on a Linux server. Your dashboard fills with live numbers within a minute, and you can turn on the AI agent whenever you like.</p>
+          <h2>Connect a server</h2>
           <AddServer hosts={live.hosts} admin={isAdmin()} />
         </section>
       )}
@@ -191,7 +189,7 @@ export function DashboardPage() {
         onImport={(v) => { setDash((d) => ({ activeId: v.id, views: [...d.views, v].slice(0, 12) })); setDialog(null); toast({ tone: 'good', title: `Imported “${v.name}”` }) }} />}
       {dialog === 'reset' && (
         <Modal title="Reset dashboard?" onClose={() => setDialog(null)}>
-          <p style={{ marginBottom: 'var(--s-4)' }}>This replaces all your views with the default Overview. Export first if you want to keep your current layout.</p>
+          <p style={{ marginBottom: 'var(--s-4)' }}>Replaces all views with the default. Export first to keep yours.</p>
           <div className="row">
             <button className="btn danger" onClick={() => { setDash(defaultDashboards()); setDialog(null) }}>Reset to default</button>
             <button className="btn" onClick={() => setDialog(null)}>Cancel</button>
@@ -218,7 +216,7 @@ function ExportDialog({ text, onClose }: { text: string; onClose: () => void }) 
   const toast = useToast()
   return (
     <Modal title="Export this view" onClose={onClose}>
-      <p className="small muted" style={{ marginBottom: 'var(--s-3)' }}>Share this JSON with a teammate or keep it as a backup. It contains layout and widget settings only, never keys or data.</p>
+      <p className="small muted" style={{ marginBottom: 'var(--s-3)' }}>Layout and widget settings only. No keys or data.</p>
       <textarea className="input mono" readOnly rows={10} value={text} onFocus={(e) => e.currentTarget.select()} />
       <div className="row" style={{ marginTop: 'var(--s-3)' }}>
         <button className="btn primary" onClick={() => navigator.clipboard.writeText(text).then(() => toast({ tone: 'good', title: 'Copied' }), () => toast({ tone: 'warn', title: 'Could not copy', detail: 'Select the text and copy it by hand.' }))}><Copy size={16} aria-hidden /> Copy</button>

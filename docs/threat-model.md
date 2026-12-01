@@ -11,7 +11,7 @@ code as it stands; where something is a gap it says so. If you find one that is 
 | **Your AI provider key** | Spend on your account; reading what you send the model. |
 | **Host tokens** | Report fake metrics as a server, or open an investigations connection as it. |
 | **Dashboard sessions and passwords** | Approve fixes, edit rules, read server data. |
-| **Integrity of the audit trail** | To hide what happened. |
+| **Integrity of the agent's audit log** | To hide what happened. |
 | **Server and metric data** | Reconnaissance: what runs where, and how loaded it is. |
 
 ## Who and where (trust boundaries)
@@ -67,16 +67,14 @@ A compromise of either is out of scope (see "Not defended").
   issuer, audience, expiry and nonce. Tested against a fake provider that enforces the real rules (a forged nonce,
   audience or expiry, a replayed callback, a callback from another browser, a missing PKCE proof: all refused;
   deliberately removing each check made a test fail) and in a real browser against Dex.
-- The email must be verified by the provider. Access follows that email: an account that already exists, an
-  invitation sent to it, or (only if the operator turns on open signup) a new organization. Nobody gets in by
-  guessing a link, and an invitation cannot be used by a different email.
+- The email must be verified by the provider. Access follows that email: an account that already exists, or
+  (only if the operator turns on open signup) a new organization of its own. Nobody gets in by guessing a link.
 - The session is a 12-hour random token in an HttpOnly, SameSite=Lax (and Secure over https) cookie, stored only as
   a hash. Script cannot read it. Anything that changes data with a cookie must also name this app's own origin.
-- Roles: viewers are read-only; only admins edit rules, change modes, approve actions or manage the team, enforced on the server.
-  An organization cannot be left without an admin, and removing a member signs them out immediately.
+- Roles: viewers are read-only; only admins edit rules, change modes, approve actions, enforced on the server.
 - **Gaps:** multi-factor, breached-password checks and account lockout are whatever your identity provider offers; we
-  add none. Signing out here does not sign the person out of the provider. A member's role is not re-read from the
-  provider, so removing someone from the provider does not remove them here until you remove them on the Team page.
+  add none. Signing out here does not sign the person out of the provider. A person's role is not re-read from the
+  provider, so removing someone from the provider does not remove their account here.
 
 ### Script injected into the web app steals the AI key
 - The AI key lives in the browser only, in session storage unless the user ticks "remember", and goes only to the
@@ -89,7 +87,7 @@ A compromise of either is out of scope (see "Not defended").
   from the app's own origin would expose it. Prefer a restricted, low-limit key.
 
 ### One customer reaching another customer's data (hosted use)
-- Every customer is an organization. Users, hosts, rules, incidents and audit entries each carry an organization,
+- Every customer is an organization. Users, hosts, rules and incidents each carry an organization,
   and every API route either filters by the caller's organization or first proves the host or incident belongs
   to it. Another organization's resource answers exactly like one that does not exist (404), and changes nothing.
 - A host's identity (an id the server assigns, and its organization) comes from its token. An agent cannot name
@@ -97,7 +95,7 @@ A compromise of either is out of scope (see "Not defended").
 - Alert rules only fire for hosts in their own organization; an incident takes its organization from the host's
   record, never from the message that raised it; the orchestrator only lets an agent touch incidents on its own host.
 - Tested against a real database, in CI on every change: two fully populated organizations attack each other
-  through every route, and no response, list or audit entry may contain the other's data. Deliberately breaking
+  through every route, and no response or list may contain the other's data. Deliberately breaking
   four of the checks made the suite fail each time, so the tests can fail.
 - **Gaps:** the scoping is written into each query by hand, so a new route that forgets it would leak; the
   isolation test must be extended with every new route. There is no database-level backstop yet (row-level
@@ -105,7 +103,6 @@ A compromise of either is out of scope (see "Not defended").
   no per-organization limits, so one customer can use more than its share of the shared service.
 
 ### Tampering with the record of what happened
-- Backend: the audit table is append-only (a database trigger blocks update, delete and truncate).
 - Agent: a local hash-chained log; editing, reordering or deleting lines is detected (`audit-verify`), and the
   agent refuses to append to a log that does not verify. If it cannot write the log, it does not act.
 - **Gap:** someone with root on the machine can delete or replace the whole local log, and someone with direct

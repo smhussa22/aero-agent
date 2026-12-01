@@ -4,6 +4,7 @@ import { validateAi } from '../lib/chat'
 import { chat, useChat } from '../lib/chatStore'
 import { aiKey, updateSettings, useAiKey, useSettings, type Provider } from '../lib/settings'
 import { ErrorLine } from './ui'
+import { Markdown } from './Markdown'
 
 const PLACEHOLDER: Record<Provider, string> = { anthropic: 'e.g. claude-sonnet-5-5', openai: 'e.g. gpt-4o-mini', local: 'e.g. llama3.1' }
 
@@ -65,7 +66,7 @@ export function AiSetup({ onSaved }: { onSaved?: () => void }) {
         Remember on this device
       </label>
       <p className="hint">
-        Your key stays in this browser ({remember ? 'saved on this device until you forget it' : 'cleared when you close the tab'}) and goes only to your AI provider. Aero’s server never receives it, and it is not part of exported layouts.
+        Stays in this browser ({remember ? 'saved until you forget it' : 'cleared when you close the tab'}) and goes only to your provider.
       </p>
       <ErrorLine error={error} />
       {saved && !error && <p className="hint" role="status">Saved.</p>}
@@ -92,7 +93,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
     return (
       <div>
         <p className="small" style={{ marginBottom: 'var(--s-3)', color: 'var(--ink-2)' }}>
-          Chat with your own AI about your servers. Add a provider and key to start; they stay in this browser.
+          Add a provider and key to start.
         </p>
         <AiSetup />
       </div>
@@ -110,7 +111,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
             <span className="sr">{m.role === 'user' ? 'You: ' : 'Assistant: '}</span>
-            {m.content || (busy ? 'Thinking…' : '')}
+            {m.role === 'assistant' && m.content ? <Markdown>{m.content}</Markdown> : m.content || (busy ? 'Thinking…' : '')}
           </div>
         ))}
       </div>

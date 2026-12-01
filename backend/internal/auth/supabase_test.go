@@ -85,7 +85,7 @@ func TestSupabaseSessionRefusesBadTokens(t *testing.T) {
 	}
 }
 
-func TestSupabaseSessionSignUpAndInvites(t *testing.T) {
+func TestSupabaseSessionSignUp(t *testing.T) {
 	pool := testdb.Open(t)
 	f := newFakeSupabase(t)
 	issuer := f.srv.URL + "/auth/v1"
@@ -102,9 +102,9 @@ func TestSupabaseSessionSignUpAndInvites(t *testing.T) {
 		return w
 	}
 
-	// sign-up closed and nobody invited this address: refused, no cookie
+	// sign-up closed and no account for this address: refused, no cookie
 	if w := call(false); w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 {
-		t.Fatalf("uninvited with sign-up closed: want 403 and no cookie, got %d", w.Code)
+		t.Fatalf("new person with sign-up closed: want 403 and no cookie, got %d", w.Code)
 	}
 	// sign-up open: an account and organization are created and a session cookie is set
 	w := call(true)

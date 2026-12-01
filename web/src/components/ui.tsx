@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, OctagonAlert, X } from 'lucide-react'
 
 export type Tone = 'good' | 'warn' | 'crit' | 'info' | 'neutral'
@@ -54,7 +55,8 @@ function useDialog(onClose: () => void) {
 
 export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useDialog(onClose)
-  return (
+  // portal to body: an ancestor with backdrop-filter would otherwise become the containing block of position:fixed
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="drawer" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -64,13 +66,15 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
         </header>
         <div className="body">{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useDialog(onClose)
-  return (
+  // portal to body: an ancestor with backdrop-filter would otherwise become the containing block of position:fixed
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -80,12 +84,13 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
 // ---- toasts ----
-type ToastItem = { id: number; tone: Tone; title: string; detail?: string }
+type ToastItem = { id: number; tone: Tone; title: string; detail?: string; href?: string }
 const ToastCtx = createContext<(t: Omit<ToastItem, 'id'>) => void>(() => {})
 export const useToast = () => useContext(ToastCtx)
 
@@ -100,10 +105,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {items.map((t) => (
+        {[...items].reverse().map((t) => (
           <div className="toast" key={t.id}>
             <Badge tone={t.tone}>{t.tone === 'crit' ? 'Critical' : t.tone === 'warn' ? 'Needs you' : t.tone === 'good' ? 'Done' : 'Note'}</Badge>
-            <div><strong>{t.title}</strong>{t.detail && <p>{t.detail}</p>}</div>
+            <div>
+              <strong>{t.title}</strong>
+              {t.detail && <p>{t.detail}</p>}
+              {t.href && <a className="small" href={t.href} onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))}>View details</a>}
+            </div>
             <button className="btn icon sm ghost" onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))} aria-label="Dismiss"><X size={16} /></button>
           </div>
         ))}

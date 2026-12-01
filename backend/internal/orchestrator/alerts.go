@@ -49,11 +49,13 @@ func (s *Service) openIncident(ctx context.Context, ev *aerov1.AlertEvent) (id s
 		// the organization comes from the host's own record. The rule is linked only if it belongs to that same
 		// organization (and becomes NULL if it was deleted since the alert fired). A host that no longer exists
 		// inserts nothing, so the alert is dropped.
-		rows, err := tx.Query(ctx, `INSERT INTO incidents (host_id, org_id, rule_id, alert_id)
+		// trigger_values records what fired, so the incident page and a replay to a reconnecting agent can show it
+		trigger := map[string]any{"alert": ev.GetAlertId(), "metric": ev.GetMetric(), "value": ev.GetValue(), "threshold": ev.GetThreshold()}
+		rows, err := tx.Query(ctx, `INSERT INTO incidents (host_id, org_id, rule_id, alert_id, trigger_values)
 			SELECT h.id, h.org_id,
-			       (SELECT r.id FROM alert_rules r WHERE r.id = NULLIF($2, '')::uuid AND r.org_id = h.org_id), $3
+			       (SELECT r.id FROM alert_rules r WHERE r.id = NULLIF($2, '')::uuid AND r.org_id = h.org_id), $3, $4
 			FROM hosts h WHERE h.id = $1
-			ON CONFLICT (alert_id) DO NOTHING RETURNING id::text`, ev.GetHostId(), rule, ev.GetAlertId())
+			ON CONFLICT (alert_id) DO NOTHING RETURNING id::text`, ev.GetHostId(), rule, ev.GetAlertId(), trigger)
 		if err != nil {
 			return err
 		}
@@ -65,11 +67,7 @@ func (s *Service) openIncident(ctx context.Context, ev *aerov1.AlertEvent) (id s
 			}
 		}
 		rows.Close()
-		if err := rows.Err(); err != nil || !created {
-			return err
-		}
-		return auditTx(ctx, tx, "system", "incident_opened", id,
-			map[string]any{"alert": ev.GetAlertId(), "metric": ev.GetMetric(), "value": ev.GetValue(), "threshold": ev.GetThreshold()})
+		return rows.Err()
 	})
 	return id, created, err
 }
@@ -109,12 +107,6 @@ func (s *Service) resolveIncident(ctx context.Context, alertID string) error {
 		if err := rows.Err(); err != nil {
 			return err
 		}
-		for _, c := range stale {
-			if err := auditTx(ctx, tx, "system", "action_cancelled", incident,
-				map[string]any{"action": c.id, "reason": "the alert resolved on its own before anyone approved it"}); err != nil {
-				return err
-			}
-		}
 		return nil
 	})
 	if err != nil {
@@ -133,9 +125,9 @@ func (s *Service) resolveIncident(ctx context.Context, alertID string) error {
 // shortcut: an incident the agent is already investigating when it reconnects may be investigated twice; add a
 // "dispatched" marker if that ever matters.
 func (s *Service) replayOpen(ctx context.Context, host string) {
-	rows, err := s.pool.Query(ctx, `SELECT i.id::text, COALESCE(i.rule_id::text, ''), i.alert_id, a.details
-		FROM incidents i JOIN audit_log a ON a.incident_id = i.id AND a.event = 'incident_opened'
-		WHERE i.host_id = $1 AND i.status = 'open' AND i.opened_at > now() - interval '1 hour'
+	rows, err := s.pool.Query(ctx, `SELECT i.id::text, COALESCE(i.rule_id::text, ''), i.alert_id, i.trigger_values
+		FROM incidents i
+		WHERE i.host_id = $1 AND i.trigger_values <> '{}' AND i.status = 'open' AND i.opened_at > now() - interval '1 hour'
 		ORDER BY i.opened_at LIMIT 5`, host)
 	if err != nil {
 		slog.Error("replay of missed incidents failed", "host", host, "err", err)

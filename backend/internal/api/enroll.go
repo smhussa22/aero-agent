@@ -21,6 +21,21 @@ func (s *Server) WithGateway(addr string) *Server {
 	return s
 }
 
+// WithCertFile lets GET /server.crt hand out the server's public certificate, for installs that trust a self-signed one.
+func (s *Server) WithCertFile(path string) *Server {
+	s.certFile = path
+	return s
+}
+
+func (s *Server) handleServerCert(w http.ResponseWriter, r *http.Request) {
+	if s.certFile == "" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/x-pem-file")
+	http.ServeFile(w, r, s.certFile)
+}
+
 func (s *Server) handleInstallScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 	w.Write(installScript)
@@ -34,7 +49,6 @@ func (s *Server) handleCreateEnrollment(w http.ResponseWriter, r *http.Request) 
 		fail(w, err)
 		return
 	}
-	s.auditNow(r.Context(), u.OrgID, u.Email, "enroll_code_created", map[string]any{})
 	cmd := fmt.Sprintf("curl -fsSL %s/install.sh | sudo sh -s -- --server %s --code %s", s.publicURL, s.publicURL, code)
 	writeJSON(w, http.StatusCreated, map[string]any{"code": code, "expires_at": expires, "command": cmd})
 }

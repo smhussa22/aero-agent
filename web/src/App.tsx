@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Bell, LayoutDashboard, LogOut, Menu, Moon, Server, SlidersHorizontal, Sparkles, Siren, Settings as Cog, Sun, Users } from 'lucide-react'
+import { Bell, LayoutDashboard, LogOut, Menu, Moon, Server, SlidersHorizontal, Sparkles, Siren, Settings as Cog, Sun } from 'lucide-react'
 import { current, fetchMe, logout, type User } from './lib/api'
 import { LiveProvider, useLive } from './lib/live'
 import { timeAgo } from './lib/format'
@@ -11,7 +11,6 @@ import { RulesPage } from './pages/Rules'
 import { HostsPage } from './pages/Hosts'
 import { AssistantPage } from './pages/Assistant'
 import { SettingsPage } from './pages/Settings'
-import { TeamPage } from './pages/Team'
 import { LoginPage } from './pages/Login'
 
 const useHash = () => useSyncExternalStore(
@@ -25,7 +24,6 @@ const NAV = [
   { href: '#/rules', label: 'Rules', icon: SlidersHorizontal },
   { href: '#/hosts', label: 'Hosts', icon: Server },
   { href: '#/assistant', label: 'AI assistant', icon: Sparkles },
-  { href: '#/team', label: 'Team', icon: Users },
   { href: '#/settings', label: 'Settings', icon: Cog },
 ]
 
@@ -40,7 +38,7 @@ function Bell_() {
       </button>
       {open && (
         <Drawer title="Alerts" onClose={() => setOpen(false)}>
-          {alerts.length === 0 ? <Empty title="All quiet">Nothing needs your attention right now.</Empty> : (
+          {alerts.length === 0 ? <Empty title="No alerts">Nothing needs attention.</Empty> : (
             <ul className="list">
               {alerts.map((a) => (
                 <li key={a.id}>
@@ -78,7 +76,6 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
     case 'hosts': body = <HostsPage />; break
     case 'assistant': body = <AssistantPage />; break
     case 'settings': body = <SettingsPage />; break
-    case 'team': body = <TeamPage />; break
     default: body = <DashboardPage />
   }
 
@@ -86,14 +83,14 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
       <nav className={`nav ${menu ? 'open' : ''}`} aria-label="Main">
-        <div className="brand"><span className="brand-mark" aria-hidden>▲</span> Aero Agent</div>
+        <div className="brand">Aero Agent</div>
         {NAV.map((n) => (
           <a key={n.href} className="item" href={n.href} aria-current={(hash.startsWith(n.href) || (n.href === '#/dashboard' && !NAV.some((x) => hash.startsWith(x.href)))) ? 'page' : undefined}>
             <n.icon size={18} aria-hidden /> {n.label}
           </a>
         ))}
         <div className="spacer" />
-        <p className="small muted" style={{ padding: '0 var(--s-3)', overflowWrap: 'anywhere' }}>{user.email}<br />{user.org.name} · {user.role === 'admin' ? 'Admin' : 'Viewer, read-only'}</p>
+        <p className="small muted" style={{ padding: '0 var(--s-3)', overflowWrap: 'anywhere' }}>{user.email}</p>
         <button className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={onLogout}><LogOut size={18} aria-hidden /> Sign out</button>
       </nav>
       <div className="main">

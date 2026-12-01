@@ -150,8 +150,7 @@ func TestCookieSessionsCannotBeUsedAcrossSites(t *testing.T) {
 func TestEveryRouteExceptSignInRequiresAuth(t *testing.T) {
 	h := testServer().Routes()
 	for _, r := range [][2]string{
-		{"GET", "/api/me"}, {"GET", "/api/team"}, {"POST", "/api/invites"}, {"DELETE", "/api/invites/1"},
-		{"PATCH", "/api/members/1"}, {"DELETE", "/api/members/1"}, {"POST", "/api/org/delete"}, {"GET", "/api/hosts"}, {"PATCH", "/api/hosts/h"}, {"GET", "/api/hosts/h/metrics"},
+		{"GET", "/api/me"}, {"POST", "/api/org/delete"}, {"GET", "/api/hosts"}, {"PATCH", "/api/hosts/h"}, {"GET", "/api/hosts/h/metrics"},
 		{"GET", "/api/rules"}, {"POST", "/api/rules"}, {"PUT", "/api/rules/1"}, {"DELETE", "/api/rules/1"},
 		{"GET", "/api/incidents"}, {"GET", "/api/incidents/1"}, {"POST", "/api/actions/1/decision"},
 	} {
@@ -166,8 +165,7 @@ func TestWriteRoutesRejectViewers(t *testing.T) {
 	for _, r := range [][2]string{
 		{"PATCH", "/api/hosts/h"}, {"POST", "/api/rules"}, {"PUT", "/api/rules/1"},
 		{"DELETE", "/api/rules/1"}, {"POST", "/api/actions/1/decision"},
-		{"POST", "/api/invites"}, {"DELETE", "/api/invites/1"}, {"PATCH", "/api/members/1"},
-		{"DELETE", "/api/members/1"}, {"POST", "/api/org/delete"},
+		{"POST", "/api/org/delete"},
 	} {
 		if rec := do(h, r[0], r[1], "viewer-tok"); rec.Code != 403 {
 			t.Errorf("%s %s as viewer = %d, want 403", r[0], r[1], rec.Code)
@@ -197,7 +195,7 @@ func TestRuleValidation(t *testing.T) {
 
 func TestNewDashboardRoutesRequireAuth(t *testing.T) {
 	h := testServer().Routes()
-	for _, p := range []string{"/api/hosts/h/latest", "/api/approvals/pending", "/api/audit"} {
+	for _, p := range []string{"/api/hosts/h/latest", "/api/approvals/pending"} {
 		if rec := do(h, "GET", p, ""); rec.Code != 401 {
 			t.Errorf("GET %s without a token = %d, want 401", p, rec.Code)
 		}

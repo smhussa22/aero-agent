@@ -16,7 +16,6 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/smhussa22/aero-agent/backend/internal/auth"
-	"github.com/smhussa22/aero-agent/backend/internal/mail"
 	"github.com/smhussa22/aero-agent/backend/internal/store"
 )
 
@@ -36,9 +35,9 @@ type Server struct {
 	auth            *auth.Service // nil until WithAuth: sign-in is then unavailable
 	publicURL       string        // where browsers reach this app
 	publicOrigin    string        // scheme and host of publicURL: the only origin allowed to change things with a cookie
-	mailer          mail.Sender   // nil: invitations are not emailed
 	gateway         string        // host:port new servers stream metrics to; empty disables enrollment
 	releasesDir     string        // agent binaries served at /releases/; empty: not served
+	certFile        string        // public TLS certificate served at /server.crt; empty: not served
 	supabaseURL     string        // Supabase project the login page signs in with; empty: not used
 	supabaseAnonKey string        // that project's public anon key
 
@@ -61,12 +60,6 @@ func (s *Server) WithAuth(a *auth.Service, publicURL string) *Server {
 	if u, err := url.Parse(s.publicURL); err == nil && u.Scheme != "" && u.Host != "" {
 		s.publicOrigin = u.Scheme + "://" + u.Host
 	}
-	return s
-}
-
-// WithMailer lets the server email invitations.
-func (s *Server) WithMailer(m mail.Sender) *Server {
-	s.mailer = m
 	return s
 }
 
@@ -197,17 +190,13 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/config", s.handleConfig)
 	mux.HandleFunc("POST /auth/session", s.sessionRoute)
 	mux.HandleFunc("GET /install.sh", s.handleInstallScript)
+	mux.HandleFunc("GET /server.crt", s.handleServerCert)
 	if s.releasesDir != "" {
 		mux.HandleFunc("GET /releases/{file}", s.handleReleases)
 	}
 	mux.HandleFunc("POST /enroll", s.handleEnroll)
 	mux.HandleFunc("POST /api/enrollments", s.authed(true, s.handleCreateEnrollment))
 	mux.HandleFunc("GET /api/me", s.authed(false, s.handleMe))
-	mux.HandleFunc("GET /api/team", s.authed(false, s.handleTeam))
-	mux.HandleFunc("POST /api/invites", s.authed(true, s.handleInvite))
-	mux.HandleFunc("DELETE /api/invites/{id}", s.authed(true, s.handleRevokeInvite))
-	mux.HandleFunc("PATCH /api/members/{id}", s.authed(true, s.handleChangeMember))
-	mux.HandleFunc("DELETE /api/members/{id}", s.authed(true, s.handleRemoveMember))
 	mux.HandleFunc("POST /api/org/delete", s.authed(true, s.handleDeleteOrg))
 
 	mux.HandleFunc("GET /api/hosts", s.authed(false, s.handleListHosts))
@@ -224,7 +213,6 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/incidents/{id}", s.authed(false, s.handleGetIncident))
 	mux.HandleFunc("POST /api/actions/{id}/decision", s.authed(true, s.handleDecision))
 	mux.HandleFunc("GET /api/approvals/pending", s.authed(false, s.handlePending))
-	mux.HandleFunc("GET /api/audit", s.authed(false, s.handleAudit))
 	if s.webDir != "" {
 		mux.Handle("GET /", s.webApp())
 	}

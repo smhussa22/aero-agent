@@ -45,9 +45,9 @@ func TestIncidentsStayInTheirHostsOrganization(t *testing.T) {
 	if rule != nil {
 		t.Errorf("incident was linked to another organization's rule %s", *rule)
 	}
-	var audited string
-	if err := pool.QueryRow(ctx, "SELECT org_id::text FROM audit_log WHERE event = 'incident_opened' AND incident_id = (SELECT id FROM incidents WHERE alert_id = $1)", forged.AlertId).Scan(&audited); err != nil || audited != a.OrgID {
-		t.Errorf("audit entry organization = %q (%v), want %s", audited, err, a.OrgID)
+	var recorded string
+	if err := pool.QueryRow(ctx, "SELECT trigger_values->>'alert' FROM incidents WHERE alert_id = $1", forged.AlertId).Scan(&recorded); err != nil || recorded != forged.AlertId {
+		t.Errorf("recorded trigger alert = %q (%v), want %s", recorded, err, forged.AlertId)
 	}
 
 	// an alert for a host that does not exist opens nothing

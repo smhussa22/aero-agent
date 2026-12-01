@@ -1,11 +1,15 @@
 import { useState } from 'react'
+import { api, current } from '../lib/api'
+import { isAdmin } from '../components/status'
 import { aiKey, updateSettings, useSettings } from '../lib/settings'
 import { AiSetup } from '../components/ChatPanel'
-import { useToast } from '../components/ui'
+import { ErrorLine, Modal, useToast } from '../components/ui'
 
 export function SettingsPage() {
   const s = useSettings()
   const toast = useToast()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const org = current.get()?.org.name ?? ''
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('Notification' in window ? Notification.permission : 'unsupported')
 
   const toggleNotify = async (on: boolean) => {
@@ -37,7 +41,7 @@ export function SettingsPage() {
 
         <section className="card stack" aria-labelledby="s-alerts">
           <h2 id="s-alerts">Alerts</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>New alerts always appear in the bell and as a pop-up while this tab is open. Turn this on to also get a desktop notification when the tab is in the background.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Also notify on the desktop when this tab is in the background.</p>
           <label className="toggle"><input type="checkbox" checked={s.notify && permission === 'granted'} onChange={(e) => toggleNotify(e.target.checked)} disabled={permission === 'unsupported'} /> Desktop notifications</label>
           {permission === 'denied' && <p className="hint">Your browser is blocking notifications for this site.</p>}
           {permission === 'unsupported' && <p className="hint">This browser does not support notifications.</p>}
@@ -45,19 +49,48 @@ export function SettingsPage() {
 
         <section className="card stack" aria-labelledby="s-ai">
           <h2 id="s-ai">Your AI</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>Powers the assistant chat. Aero never stores or sees this key. It is only sent from your browser to the provider you choose.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Used by the assistant. Sent only from your browser to your provider.</p>
           <AiSetup />
         </section>
 
         <section className="card stack" aria-labelledby="s-data">
           <h2 id="s-data">This browser’s data</h2>
-          <p className="small" style={{ color: 'var(--ink-2)' }}>Layouts and settings live here. Clear them if you share this computer.</p>
+          <p className="small" style={{ color: 'var(--ink-2)' }}>Layouts and settings. Clear them on a shared computer.</p>
           <div className="row">
             <button className="btn" onClick={() => { aiKey.clear(); toast({ tone: 'info', title: 'AI key forgotten' }) }}>Forget AI key</button>
             <button className="btn danger" onClick={() => { if (confirm('Clear all saved layouts and settings in this browser?')) { localStorage.clear(); sessionStorage.clear(); location.href = '/' } }}>Clear everything</button>
           </div>
         </section>
+
+        {isAdmin() && (
+          <section className="card stack" aria-labelledby="s-delete">
+            <h2 id="s-delete">Delete everything</h2>
+            <p className="small" style={{ color: 'var(--ink-2)' }}>Erases every server, metric, rule and incident in {org}, and signs you out. Agents stop working. This cannot be undone.</p>
+            <div><button className="btn danger" onClick={() => setConfirmDelete(true)}>Delete all data…</button></div>
+          </section>
+        )}
       </div>
+      {confirmDelete && <DeleteDialog name={org} onClose={() => setConfirmDelete(false)} />}
     </div>
+  )
+}
+
+function DeleteDialog({ name, onClose }: { name: string; onClose: () => void }) {
+  const [typed, setTyped] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await api('/api/org/delete', { method: 'POST', body: { confirm: typed } }); current.set(null); location.href = '/' }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not delete.') }
+  }
+  return (
+    <Modal title="Delete all data?" onClose={onClose}>
+      <form className="stack" onSubmit={go}>
+        <p>Type <strong>{name}</strong> to confirm.</p>
+        <input className="input" aria-label="Organization name" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+        <ErrorLine error={error} />
+        <div className="row"><button className="btn danger" type="submit" disabled={typed !== name}>Delete everything</button><button type="button" className="btn" onClick={onClose}>Cancel</button></div>
+      </form>
+    </Modal>
   )
 }

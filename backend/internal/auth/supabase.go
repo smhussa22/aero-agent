@@ -80,8 +80,8 @@ func (s *Service) Session(w http.ResponseWriter, r *http.Request) {
 
 	user, err := store.SignIn(r.Context(), s.pool, store.Identity{Issuer: tok.Issuer, Subject: tok.Subject, Email: claims.Email, Name: claims.UserMetadata.Name}, s.cfg.SignupOpen)
 	switch {
-	case errors.Is(err, store.ErrNotInvited):
-		jsonError(w, http.StatusForbidden, "this email address has not been invited yet; ask an admin of your team to invite you")
+	case errors.Is(err, store.ErrSignupClosed):
+		jsonError(w, http.StatusForbidden, "sign-up is closed on this server")
 		return
 	case errors.Is(err, store.ErrEmailTaken):
 		jsonError(w, http.StatusConflict, "that email address is already linked to a different sign-in")

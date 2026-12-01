@@ -36,7 +36,7 @@ type Config struct {
 	ClientID     string
 	ClientSecret string
 	PublicURL    string // where browsers reach this app, for example https://app.example.com
-	SignupOpen   bool   // false: only invited emails can create an account
+	SignupOpen   bool   // false: nobody new can create an account
 }
 
 type Service struct {
@@ -191,8 +191,8 @@ func (s *Service) Callback(w http.ResponseWriter, r *http.Request) {
 
 	user, err := store.SignIn(r.Context(), s.pool, store.Identity{Issuer: idToken.Issuer, Subject: idToken.Subject, Email: claims.Email, Name: claims.Name}, s.cfg.SignupOpen)
 	switch {
-	case errors.Is(err, store.ErrNotInvited):
-		page(w, http.StatusForbidden, "Not invited yet", "This email address has not been invited. Ask an admin of your team to invite you, then sign in again.")
+	case errors.Is(err, store.ErrSignupClosed):
+		page(w, http.StatusForbidden, "Sign-up is closed", "This server is not accepting new accounts.")
 		return
 	case errors.Is(err, store.ErrEmailTaken):
 		page(w, http.StatusConflict, "Account conflict", "That email address is already linked to a different sign-in. Contact support.")

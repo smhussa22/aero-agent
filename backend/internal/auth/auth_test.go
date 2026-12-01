@@ -214,14 +214,10 @@ func cleanupUser(t *testing.T, pool *pgxpool.Pool, email string) {
 
 // ---- the happy paths ----
 
-func TestInvitedPersonSignsInAndJoinsTheInvitingOrganization(t *testing.T) {
-	h := newHarness(t, false)
+func TestSignUpSetsASecureSessionAndTheSamePersonGetsTheSameAccount(t *testing.T) {
+	h := newHarness(t, true)
 	email := uniqueEmail("alice")
-	orgID, _, err := store.CreateInviteForNewOrg(context.Background(), h.pool, "Acme "+email, strings.ToUpper(email)) // case must not matter
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { h.pool.Exec(context.Background(), "SELECT delete_org($1::uuid)", orgID) })
+	cleanupUser(t, h.pool, email)
 
 	resp := h.signIn(noFollow(), claims(email, true))
 	if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != "/" {
@@ -238,14 +234,8 @@ func TestInvitedPersonSignsInAndJoinsTheInvitingOrganization(t *testing.T) {
 		t.Fatalf("session cookie must be HttpOnly, SameSite=Lax and expire: %+v", sess)
 	}
 	u, ok := h.sessionUser(resp)
-	if !ok || u.OrgID != orgID || u.Role != "admin" || u.Email != email {
-		t.Fatalf("session user %+v (ok=%v), want admin of %s", u, ok, orgID)
-	}
-
-	var accepted bool
-	h.pool.QueryRow(context.Background(), "SELECT accepted_at IS NOT NULL FROM invites WHERE org_id = $1::uuid", orgID).Scan(&accepted)
-	if !accepted {
-		t.Error("the invitation should be marked accepted")
+	if !ok || u.Role != "admin" || u.Email != email {
+		t.Fatalf("session user %+v (ok=%v), want an admin", u, ok)
 	}
 
 	// the same person again: same account, no duplicate
@@ -267,7 +257,7 @@ func TestOpenSignupGivesANewOrganization(t *testing.T) {
 		t.Fatalf("open signup should create an admin, got %+v ok=%v", u, ok)
 	}
 	name, _ := store.OrgName(context.Background(), h.pool, u.OrgID)
-	if name != "Pat's team" {
+	if name != "Pat's servers" {
 		t.Errorf("organization name %q", name)
 	}
 }
@@ -303,7 +293,7 @@ func expectRefused(t *testing.T, h *harness, resp *http.Response, status int, em
 	}
 }
 
-func TestNotInvitedIsRefusedWhenSignupIsClosed(t *testing.T) {
+func TestNewPeopleAreRefusedWhenSignupIsClosed(t *testing.T) {
 	h := newHarness(t, false)
 	email := uniqueEmail("stranger")
 	expectRefused(t, h, h.signIn(noFollow(), claims(email, true)), http.StatusForbidden, email)
@@ -313,26 +303,6 @@ func TestAnUnverifiedEmailNeverGetsIn(t *testing.T) {
 	h := newHarness(t, true) // even with signup open
 	email := uniqueEmail("unverified")
 	expectRefused(t, h, h.signIn(noFollow(), claims(email, false)), http.StatusUnauthorized, email)
-}
-
-func TestAnInvitationIsForThatEmailAndNobodyElse(t *testing.T) {
-	h := newHarness(t, false)
-	invited, intruder := uniqueEmail("invited"), uniqueEmail("intruder")
-	orgID, _, err := store.CreateInviteForNewOrg(context.Background(), h.pool, "Acme "+invited, invited)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { h.pool.Exec(context.Background(), "SELECT delete_org($1::uuid)", orgID) })
-	expectRefused(t, h, h.signIn(noFollow(), claims(intruder, true)), http.StatusForbidden, intruder)
-}
-
-func TestAnExpiredInvitationIsRefused(t *testing.T) {
-	h := newHarness(t, false)
-	email := uniqueEmail("late")
-	orgID, _, _ := store.CreateInviteForNewOrg(context.Background(), h.pool, "Acme "+email, email)
-	t.Cleanup(func() { h.pool.Exec(context.Background(), "SELECT delete_org($1::uuid)", orgID) })
-	h.pool.Exec(context.Background(), "UPDATE invites SET expires_at = now() - interval '1 minute' WHERE org_id = $1::uuid", orgID)
-	expectRefused(t, h, h.signIn(noFollow(), claims(email, true)), http.StatusForbidden, email)
 }
 
 func TestTheSignInMustStartInTheSameBrowser(t *testing.T) {

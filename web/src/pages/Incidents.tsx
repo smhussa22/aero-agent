@@ -6,6 +6,7 @@ import { chat } from '../lib/chatStore'
 import { useLive } from '../lib/live'
 import { usePoll } from '../lib/poll'
 import { Badge, Empty, ErrorLine, type Tone } from '../components/ui'
+import { Markdown } from '../components/Markdown'
 import { DecisionButtons, IncidentBadge, paramsText } from '../components/status'
 
 const ACTION_TONE: Record<string, { tone: Tone; label: string }> = {
@@ -27,7 +28,7 @@ function List() {
   return (
     <div className="page">
       <div className="page-head">
-        <div className="grow"><h1>Incidents</h1><p>Each alert becomes an incident. The AI agent investigates and explains it here.</p></div>
+        <div className="grow"><h1>Incidents</h1></div>
         <label className="field" style={{ minWidth: 180 }}>
           <span>Show</span>
           <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -38,13 +39,13 @@ function List() {
       </div>
       <ErrorLine error={error} />
       {shown.length === 0
-        ? <div className="card"><Empty title="No incidents">{loading ? 'Loading…' : 'Nothing matches. That is usually good news.'}</Empty></div>
+        ? <div className="card"><Empty title="No incidents">{loading ? 'Loading…' : 'Nothing matches.'}</Empty></div>
         : <div className="stack">{shown.map((i) => (
           <a key={i.id} className="card" href={`#/incidents/${i.id}`}>
             <div className="row" style={{ gap: 'var(--s-2)', marginBottom: 'var(--s-2)' }}>
               <IncidentBadge status={i.status} /><strong>{i.host_name}</strong><span className="muted small">{timeAgo(i.opened_at)}</span>
             </div>
-            <p style={{ color: 'var(--ink-2)', overflowWrap: 'anywhere' }}>{i.summary || 'Waiting for the AI agent to investigate.'}</p>
+            <div style={{ color: 'var(--ink-2)' }}>{i.summary ? <Markdown>{i.summary}</Markdown> : 'No summary yet.'}</div>
           </a>
         ))}</div>}
     </div>
@@ -70,7 +71,7 @@ function Detail({ id }: { id: string }) {
           <div className="page-head">
             <div className="grow">
               <div className="row" style={{ gap: 'var(--s-2)', marginBottom: 'var(--s-2)' }}><IncidentBadge status={data.status} /><span className="muted">{data.host_name} · opened {timeAgo(data.opened_at)}</span></div>
-              <h1>{data.summary ? 'What the AI agent found' : data.trigger.metric ? 'Alert on ' + data.host_name : 'Waiting for the AI agent'}</h1>
+              <h1>{data.summary ? 'Diagnosis' : data.trigger.metric ? 'Alert on ' + data.host_name : 'Incident'}</h1>
             </div>
             <button className="btn" onClick={askAi}><Sparkles size={16} aria-hidden /> Ask my AI about this</button>
           </div>
@@ -88,19 +89,18 @@ function Detail({ id }: { id: string }) {
 
           <div className="card" style={{ marginBottom: 'var(--s-5)' }}>
             {data.summary
-              ? <p style={{ maxWidth: '62ch', overflowWrap: 'anywhere' }}>{data.summary}</p>
+              ? <div style={{ maxWidth: '62ch' }}><Markdown>{data.summary}</Markdown></div>
               : <>
-                <p style={{ maxWidth: '62ch' }}>No AI agent has investigated this yet.</p>
+                <p style={{ maxWidth: '62ch' }}>No diagnosis yet.</p>
                 <p className="hint" style={{ marginTop: 'var(--s-2)', maxWidth: '62ch' }}>
-                  To have your AI look into alerts like this one automatically, install the remediation agent on {data.host_name} with your own AI key (see <a href="#/hosts">Hosts</a>).
-                  Meanwhile, “Ask my AI about this” explains it using your dashboard data.
+                  Install the AI agent on {data.host_name} to investigate automatically (see <a href="#/hosts">Hosts</a>).
                 </p>
               </>}
           </div>
 
           <h2 style={{ marginBottom: 'var(--s-3)' }}>Proposed fixes</h2>
           {data.actions.length === 0
-            ? <div className="card"><Empty title="No fixes proposed">The agent has not suggested an action for this incident.</Empty></div>
+            ? <div className="card"><Empty title="No fixes proposed">Nothing suggested.</Empty></div>
             : <div className="stack">{data.actions.map((a) => {
               const s = ACTION_TONE[a.status] ?? { tone: 'neutral' as Tone, label: a.status }
               return (

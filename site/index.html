@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-type="software" data-motion="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Aero Agent: Linux server monitoring with an AI that asks before it acts</title>
+  <meta name="description" content="Aero Agent watches your Linux servers. When an alert fires, an AI investigates, explains the cause and proposes a fix that waits for your approval.">
+  <meta property="og:title" content="Aero Agent">
+  <meta property="og:description" content="Linux server monitoring with an AI that asks before it acts.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#fafaf9">
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #fafaf9; --surface: #ffffff; --soft: #f1f1ef; --ink: #121212; --ink-2: #4d4d4a; --muted: #6b6b66;
+      --line: rgba(18, 18, 18, 0.1); --good: #1f7a3a; --warn: #8a5a00; --crit: #b02a2a;
+      --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --wrap: 1120px; --r: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0e0e0d; --surface: #181817; --soft: #1f1f1d; --ink: #f2f1ee; --ink-2: #c4c3bd; --muted: #a09f98;
+              --line: rgba(255, 255, 255, 0.1); --good: #4fc274; --warn: #e8b04a; --crit: #ee7a7a; color-scheme: dark; }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, p, ul, ol { margin: 0; }
+    a { color: inherit; }
+    .wrap { width: min(var(--wrap), 100% - 48px); margin: 0 auto; }
+    .skip { position: absolute; left: 12px; top: -48px; background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 6px; z-index: 10; }
+    .skip:focus { top: 12px; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+
+    /* header */
+    header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
+    .name { font-weight: 600; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+    nav { display: flex; gap: 24px; margin-left: auto; align-items: center; }
+    nav a { font-size: 15px; color: var(--ink-2); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 160ms ease, color 160ms ease; }
+    nav a:hover { color: var(--ink); background-size: 100% 1px; }
+
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+           font: 500 16px/1 var(--font); text-decoration: none; transition: background 140ms ease, transform 90ms ease, border-color 140ms ease; }
+    .btn:hover { background: var(--soft); border-color: rgba(128, 128, 120, 0.5); }
+    .btn:active { transform: translateY(1px) scale(0.99); }
+    .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn.primary:hover { background: var(--ink-2); border-color: var(--ink-2); }
+
+    /* every section: one idea per screen */
+    section { padding: 96px 0; min-height: calc(100svh - 65px); display: flex; align-items: center; }
+    section + section { border-top: 1px solid var(--line); }
+    h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; max-width: 20ch; }
+    .lead { color: var(--ink-2); margin-top: 16px; max-width: 52ch; }
+
+    /* hero */
+    .hero { padding: 80px 0; }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; align-items: center; }
+    h1 { font-size: clamp(36px, 5vw, 58px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 600; max-width: 14ch; }
+    .hero .lead { font-size: 19px; margin-top: 24px; }
+    .actions { display: flex; gap: 12px; margin-top: 36px; flex-wrap: wrap; }
+    [data-enter] > * { opacity: 0; transform: translateY(10px); animation: enter 520ms cubic-bezier(.2,.8,.2,1) forwards; }
+    [data-enter] > *:nth-child(2) { animation-delay: 70ms; } [data-enter] > *:nth-child(3) { animation-delay: 140ms; }
+    @keyframes enter { to { opacity: 1; transform: none; } }
+
+    /* the product: its own incident screen, as live HTML */
+    .frame { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px; box-shadow: 0 1px 0 var(--line), 0 24px 48px -28px rgba(0, 0, 0, 0.28);
+             opacity: 0; transform: translateY(14px); animation: enter 620ms 160ms cubic-bezier(.2,.8,.2,1) forwards; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--warn); }
+    .meta { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+    .frame .title { display: block; font-size: 20px; font-weight: 600; margin: 14px 0 8px; letter-spacing: -0.01em; }
+    .frame p { font-size: 15px; color: var(--ink-2); line-height: 1.55; }
+    .fix { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .fix .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .fix strong { font-size: 15px; }
+    .code { font: 13px/1.4 var(--mono); color: var(--muted); }
+    .fix .btns { display: flex; gap: 8px; margin-top: 14px; }
+    .fix .btn { min-height: 38px; padding: 0 16px; font-size: 14px; }
+
+    /* steps and modes */
+    .steps { list-style: none; padding: 0; margin: 56px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; counter-reset: s; }
+    .steps li { counter-increment: s; border-top: 1px solid var(--ink); padding-top: 18px; }
+    .steps li::before { content: counter(s, decimal-leading-zero); display: block; font: 13px var(--mono); color: var(--muted); margin-bottom: 10px; }
+    .steps h3, .modes h3 { font-size: 18px; letter-spacing: -0.01em; }
+    .steps p, .modes p { color: var(--ink-2); font-size: 16px; margin-top: 8px; }
+    .modes { margin-top: 56px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .modes > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 28px; transition: transform 160ms ease, border-color 160ms ease; }
+    .modes > div:hover { transform: translateY(-2px); border-color: rgba(128, 128, 120, 0.5); }
+    .note { color: var(--muted); font-size: 15px; margin-top: 28px; }
+
+    /* install */
+    .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 64px; align-items: center; }
+    pre { margin: 0; background: var(--ink); color: var(--bg); border-radius: var(--r); padding: 24px; font: 14px/1.7 var(--mono); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .facts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 10px; color: var(--ink-2); font-size: 16px; }
+
+    footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); font-size: 15px; }
+    footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; }
+    footer a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 160ms ease, color 160ms ease; }
+    footer a:hover { color: var(--ink); background-size: 100% 1px; }
+
+    @media (max-width: 900px) {
+      section { padding: 64px 0; min-height: 0; } .hero { padding: 48px 0 64px; }
+      .hero .wrap, .install { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .modes { grid-template-columns: minmax(0, 1fr); }
+      nav a:not(.btn) { display: none; }
+      .actions .btn { flex: 1 1 100%; justify-content: center; }
+    }
+    @media (max-width: 520px) { .steps { grid-template-columns: minmax(0, 1fr); } .frame { padding: 20px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      [data-enter] > *, .frame { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <a class="name" href="#top">Aero Agent</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#modes">Permissions</a>
+        <a href="#install">Install</a>
+        <a class="btn" href="https://github.com/smhussa22/aero-agent">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div data-enter>
+          <h1>Server monitoring with an AI that asks before it acts</h1>
+          <p class="lead">Aero Agent watches your Linux servers. When an alert fires, an AI investigates, explains the cause and proposes a fix. You approve it.</p>
+          <div class="actions">
+            <a class="btn primary" href="#install">Install on a server</a>
+            <a class="btn" href="https://github.com/smhussa22/aero-agent">View on GitHub</a>
+          </div>
+        </div>
+
+        <!-- demo slot: a recorded GIF or video of this exact flow goes here once docs/demo.gif exists -->
+        <div class="frame" role="img" aria-label="An incident in Aero Agent: the AI's diagnosis of a CPU alert and a proposed fix waiting for approval">
+          <div class="meta"><span class="badge">Needs approval</span><span>DESKTOP-5KCQ330</span><span>opened 3 minutes ago</span></div>
+          <span class="title">Diagnosis</span>
+          <p>CPU is saturated (99.69%, load average 18.86 and rising) by many stress-ng-cpu worker processes, all belonging to chaos-cpu.service and each using about 96% CPU. Memory is fine and there are no failed units.</p>
+          <div class="fix">
+            <div class="row"><strong>Restart service</strong><span class="code">service=chaos-cpu</span></div>
+            <p style="margin-top:6px">All the busy workers belong to chaos-cpu.service. Restarting the unit handles them together, which is better than killing individual processes.</p>
+            <div class="btns"><span class="btn primary">Approve</span><span class="btn">Reject</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="wrap">
+        <h2>From alert to fix</h2>
+        <ol class="steps">
+          <li><h3>Metrics stream in</h3><p>A small agent on each server sends CPU, memory, disk, network and process data.</p></li>
+          <li><h3>A rule fires</h3><p>When a metric stays past a threshold, an incident opens.</p></li>
+          <li><h3>The AI investigates</h3><p>It reads the top processes, logs, disk and failed services, then writes the cause in plain English.</p></li>
+          <li><h3>You approve the fix</h3><p>Each proposal is checked against an allowlist and waits for you in the dashboard. The AI never gets a shell.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="modes">
+      <div class="wrap">
+        <h2>You choose how much it may do</h2>
+        <div class="modes">
+          <div><h3>Observe</h3><p>Investigates and explains. Changes nothing.</p></div>
+          <div><h3>Recommend</h3><p>Proposes fixes. You approve each one.</p></div>
+          <div><h3>Autonomous</h3><p>Runs safe fixes on its own. Dangerous ones still ask.</p></div>
+        </div>
+        <p class="note">The mode is set per server. Each server also keeps a local ceiling that the dashboard cannot raise.</p>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap install">
+        <div>
+          <h2>One command per server</h2>
+          <ul class="facts">
+            <li>Make the command on the Hosts page. It works once and expires in 15 minutes.</li>
+            <li>Needs Linux with systemd, on x86-64 or ARM.</li>
+            <li>The AI runs on your own key: Anthropic, OpenAI or a local model. The key stays on that server.</li>
+          </ul>
+        </div>
+        <pre><code>curl -fsSL https://your-site/install.sh | sudo sh -s -- \
+  --server https://your-site \
+  --code &lt;code&gt; \
+  --ai --allow-restart nginx</code></pre>
+      </div>
+    </section>
+
+    <section id="self-host">
+      <div class="wrap">
+        <h2>Run it yourself</h2>
+        <p class="lead">The stack is Docker Compose: TimescaleDB, Kafka, Go services and a React app. A 4 GB server runs all of it.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/smhussa22/aero-agent/blob/main/deploy/README.md">Deployment guide</a>
+          <a class="btn" href="https://github.com/smhussa22/aero-agent/blob/main/docs/threat-model.md">Threat model</a>
+        </div>
+        <p class="note">Pre-release. It works end to end on one machine, but it has not been load-tested or reviewed by outsiders.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Aero Agent</span>
+      <a href="https://github.com/smhussa22/aero-agent">GitHub</a>
+      <a href="https://github.com/smhussa22/aero-agent/blob/main/docs/install-agents.md">Install guide</a>
+    </div>
+  </footer>
+</body>
+</html>

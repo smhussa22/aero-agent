@@ -26,12 +26,12 @@ export function RulesPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <div className="grow"><h1>Alert rules</h1><p>When a metric crosses a threshold for long enough, an incident opens and the AI agent investigates. Rule changes apply within a minute.</p></div>
+        <div className="grow"><h1>Alert rules</h1></div>
         {admin && <button className="btn primary" onClick={() => setEditing({ ...blank })}><Plus size={16} aria-hidden /> New rule</button>}
       </div>
       <ErrorLine error={error} />
       {!data || data.length === 0 ? (
-        <div className="card"><Empty title="No rules yet">{loading ? 'Loading…' : admin ? 'Create a rule, for example “CPU above 90% for 60 seconds”.' : 'An admin can create rules.'}</Empty></div>
+        <div className="card"><Empty title="No rules yet">{loading ? 'Loading…' : admin ? 'Create one, for example CPU above 90% for 60 seconds.' : 'An admin can create rules.'}</Empty></div>
       ) : (
         <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="table">

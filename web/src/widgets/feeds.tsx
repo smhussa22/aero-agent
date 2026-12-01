@@ -1,10 +1,8 @@
 import { CheckCheck, Server as ServerIcon } from 'lucide-react'
-import { api, type AuditEntry } from '../lib/api'
 import { fmtValue, metricName, timeAgo } from '../lib/format'
 import { SILENT_AFTER_MS } from '../lib/alerts'
 import { useLive } from '../lib/live'
-import { usePoll } from '../lib/poll'
-import { Badge, Empty, ErrorLine, Meter } from '../components/ui'
+import { Badge, Empty, Meter } from '../components/ui'
 import { IncidentBadge, ModeBadge, PendingItem } from '../components/status'
 import { useHostId, useHostName, useLatest } from './hooks'
 import type { WidgetProps } from './registry'
@@ -106,24 +104,5 @@ export function AlertsWidget(_: WidgetProps) {
         ))}
       </ul>
     </div>
-  )
-}
-
-export function AuditWidget(_: WidgetProps) {
-  const { data, error, loading } = usePoll((signal) => api<AuditEntry[]>('/api/audit?limit=15', { signal }), [])
-  if (error && !data) return <ErrorLine error={error} />
-  if (!data || data.length === 0) return <Empty title="No audit entries yet">{loading ? 'Loading…' : 'Decisions and actions are recorded here.'}</Empty>
-  return (
-    <ul className="list">
-      {data.map((e) => (
-        <li key={e.id} style={{ flexDirection: 'column', gap: 2 }}>
-          <div className="row" style={{ justifyContent: 'space-between', width: '100%' }}>
-            <strong className="small">{e.event.replace(/_/g, ' ')}</strong>
-            <span className="muted small">{timeAgo(e.at)}</span>
-          </div>
-          <span className="muted small" style={{ overflowWrap: 'anywhere' }}>{e.actor}</span>
-        </li>
-      ))}
-    </ul>
   )
 }

@@ -41,12 +41,12 @@ export function LoginPage() {
     <main className="login">
       <div className="login-grid">
       <section className="login-pitch" aria-label="About Aero Agent">
-        <div className="brand" style={{ padding: 0 }}><span className="brand-mark" aria-hidden>▲</span> Aero Agent</div>
-        <h2>Watch your servers. Let your own AI help fix them.</h2>
+        <div className="brand" style={{ padding: 0 }}>Aero Agent</div>
+        <h2>Server monitoring with an AI that asks before it acts.</h2>
         <ul>
-          <li><strong>One command to install.</strong> Paste it on a Linux server and it shows up on your dashboard.</li>
-          <li><strong>Your AI key, your cost.</strong> The AI runs on your own account, so there is nothing to buy from us.</li>
-          <li><strong>You stay in control.</strong> Fixes come from a short allowed list and wait for your approval. Every step is logged.</li>
+          <li>Install with one command.</li>
+          <li>Runs on your own AI key.</li>
+          <li>Every fix waits for your approval.</li>
         </ul>
       </section>
       <form className="card stack" onSubmit={submit}>
