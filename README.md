@@ -9,6 +9,8 @@ It runs on your own AI key (Anthropic, OpenAI or a local model), so the platform
 > **Pre-release.** It works end to end and has unit tests, but it hasn't run on a real fleet or been reviewed by
 > outsiders. Read `docs/threat-model.md` before pointing it at servers you care about.
 
+![Aero Agent demo](docs/demo.gif)
+
 **Live demo:** the link in this repo's About box (top right). It runs on my own machine through a Cloudflare tunnel, so it can be offline and the address can change.
 
 ## How it works
