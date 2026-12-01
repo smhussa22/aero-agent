@@ -42,10 +42,15 @@ func (r Rule) holds(v float64) bool {
 type key struct{ rule, host, label string }
 
 type state struct {
-	since   time.Time // when the condition first held
-	firing  bool
-	alertID string // shared by the fire event and its later resolve event
+	since      time.Time // when the condition first held
+	firing     bool
+	alertID    string    // shared by the fire event and its later resolve event
+	clearSince time.Time // when a firing alert's condition last stopped holding; zero while it holds
 }
+
+// recoverFor is how long a firing alert must stay clear before it resolves, so one low sample
+// (a busy host dipping for a second) does not close the incident while a fix is still waiting.
+const recoverFor = 30 * time.Second
 
 // Evaluator keeps per-(rule, host, label) state. It is not safe for concurrent use;
 // feed it from one consumer goroutine.
@@ -105,10 +110,19 @@ func (e *Evaluator) Process(org, host string, ts time.Time, rows []store.Row) []
 
 			if !r.holds(row.Value) {
 				if st != nil && st.firing {
+					if st.clearSince.IsZero() {
+						st.clearSince = ts
+					}
+					if ts.Sub(st.clearSince) < recoverFor {
+						continue
+					}
 					events = append(events, event(true, st.alertID))
 				}
 				delete(e.states, k)
 				continue
+			}
+			if st != nil {
+				st.clearSince = time.Time{}
 			}
 
 			if st == nil {

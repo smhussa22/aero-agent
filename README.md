@@ -53,25 +53,36 @@ cd deploy/docker
 ./gen-certs.sh localhost
 cp .env.example .env            # set POSTGRES_PASSWORD, SUPABASE_URL, SUPABASE_ANON_KEY and SIGNUP_OPEN=1
 docker compose up -d --build
-# then open the site and sign up; set SIGNUP_OPEN=0 in .env afterwards to close sign-up
 ```
 
-Open <https://localhost:8080> (your browser will warn about the self-signed certificate). Then
-register a server and install the agents on it: `docs/install-agents.md`.
+Open <https://localhost:8080> (your browser will warn about the self-signed certificate) and sign up. Sign-in is
+Supabase (a free project works): add the site's address under Authentication > URL Configuration. Set
+`SIGNUP_OPEN=0` in `.env` afterwards to close sign-up.
 
-**See it work.** On a Linux machine with an agent installed (Hosts page, "Make an install command", tick the AI
-agent and allow `chaos-cpu,chaos-mem`), start a runaway process and watch the alert, the AI's diagnosis and the
-approval request appear:
+**Add a server.** On the Hosts page, open "Add a server". Optionally tick the AI agent, pick a provider, model and
+API key, and list the services the AI may restart (for example `nginx,postgresql`). It makes a single-use command
+that is good for 15 minutes. Paste it into a Linux server with systemd, as a sudo user; it installs the agents and
+the server appears on the dashboard within a minute. New servers start in observe mode.
+
+**Reach it from other machines.** Servers you monitor must be able to reach the stack. Set `PUBLIC_URL` and
+`GATEWAY_PUBLIC_ADDR` in `.env`. For a home PC, a Cloudflare tunnel to port 8080 gives the site a public address;
+the agents' own ports (50051, 50052) use the stack's self-signed certificate, which the installer fetches and
+trusts for you.
+
+**See it work.** Set the server to **Recommend** on the Hosts page, then start a runaway process on it:
 
 ```sh
-sudo sh deploy/docker/try/chaos.sh start cpu     # also: mem, disk, all;  stop  to clean up
+curl -fsSL <your site>/releases/chaos.sh -o chaos.sh
+sudo sh chaos.sh start cpu     # also: mem, disk, all;  stop  to clean up
 ```
 
-Set the server to **Recommend** on the Hosts page first, so the proposed fix waits for your approval.
+The CPU alert fires, an incident opens with the AI's diagnosis (rendered as markdown), and a restart of the
+runaway service waits for your **Approve**. The load runs once, so the restart really fixes it. Alerts resolve only
+after the metric has stayed under its threshold for 30 seconds.
 
 **Deploy it cheaply.** One small VPS (4 GB RAM) runs the whole stack with a single script:
 `sudo sh deploy/docker/vps-setup.sh <ip or domain> <supabase url> <anon key>`. Details, and the AWS Terraform
-option, are in `deploy/README.md`.
+option, are in `deploy/README.md`. A static landing page lives in `site/` and deploys to GitHub Pages from `main`.
 
 The dashboard is customizable: drag, resize and add widgets, keep several views, export a layout as JSON, and
 chat with your own AI about your servers (paste a key; it stays in your browser).

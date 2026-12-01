@@ -47,7 +47,8 @@ aarch64 | arm64) arch=arm64 ;;
 esac
 
 # curl that trusts the server's own certificate when one is given (a self-signed setup)
-cu() { if [ -n "$cacert" ]; then curl -fsSL --cacert "$cacert" "$@"; else curl -fsSL "$@"; fi; }
+cu() { if [ -n "$cacert" ]; then curl -fsSL --connect-timeout 20 --cacert "$cacert" "$@"; else curl -fsSL --connect-timeout 20 "$@"; fi; }
+say() { echo "==> $*"; }
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -61,6 +62,7 @@ else
 	base=https://github.com/smhussa22/aero-agent/releases/latest/download
 fi
 
+say "checking the server"
 # nothing is installed unless the checksum list carries our release signature and every file matches it
 cu "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
 cu "$base/SHA256SUMS.sig" -o "$tmp/SHA256SUMS.sig"
@@ -73,6 +75,7 @@ openssl pkeyutl -verify -pubin -inkey "$tmp/release.pub" -rawin -in "$tmp/SHA256
 	{ echo "release signature is invalid (or openssl is older than 3.0): refusing to install" >&2; exit 1; }
 
 fetch() { # name of the release file, saved under $tmp
+	say "downloading $1"
 	cu "$base/$1-linux-$arch" -o "$tmp/$1"
 	want=$(sed -n "s/^\([0-9a-f]\{64\}\) [ *]$1-linux-$arch\$/\1/p" "$tmp/SHA256SUMS")
 	have=$(sha256sum "$tmp/$1" | cut -d' ' -f1)
@@ -98,6 +101,7 @@ if [ "$ai" = 1 ]; then
 	[ -n "$provider" ] && [ -n "$model" ] && [ -n "$key" ] || { echo "the AI agent needs a provider, model and key (or set AERO_AI_PROVIDER, AERO_AI_MODEL, AERO_AI_KEY)" >&2; exit 1; }
 fi
 
+say "enrolling this server"
 # trade the code for this server's token
 reply=$(cu -X POST "$server/enroll" -H 'Content-Type: application/json' -d "{\"code\":\"$code\",\"name\":\"$name\"}") ||
 	{ echo "enrollment failed: the code may be expired or already used. Make a new one on the Hosts page." >&2; exit 1; }

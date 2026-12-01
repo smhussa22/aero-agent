@@ -5,6 +5,7 @@ import { timeAgo } from '../lib/format'
 import { useLive } from '../lib/live'
 import { Badge, Empty, ErrorLine, useToast } from '../components/ui'
 import { isAdmin } from '../components/status'
+import { useAiKey, useSettings } from '../lib/settings'
 
 const MODES: { value: Host['mode']; label: string; hint: string }[] = [
   { value: 'observe', label: 'Observe', hint: 'Investigates and explains. Changes nothing.' },
@@ -70,6 +71,11 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
   const [name, setName] = useState('')
   const [ai, setAi] = useState(false)
   const [services, setServices] = useState('')
+  const settings = useSettings()
+  const savedKey = useAiKey()
+  const [provider, setProvider] = useState<'anthropic' | 'openai'>(settings.ai.provider === 'openai' ? 'openai' : 'anthropic')
+  const [model, setModel] = useState(settings.ai.model || (settings.ai.provider === 'openai' ? 'gpt-4o' : 'claude-sonnet-5-5'))
+  const [key, setKey] = useState(savedKey)
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,7 +97,12 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
   const svcList = services.split(',').map((s) => s.trim()).filter(Boolean)
   const validServices = svcList.every((s) => /^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$/.test(s))
   const allow = ai && svcList.length > 0 && validServices
-  const command = enrollment ? enrollment.command + (validName ? ` --name ${name}` : '') + (ai ? ' --ai' : '') + (allow ? ` --allow-restart ${svcList.join(',')}` : '') : ''
+  const safe = /^[A-Za-z0-9._:/-]+$/
+  const aiReady = ai && safe.test(model) && safe.test(key)
+  const base = !enrollment ? '' : aiReady
+    ? enrollment.command.replace('| sudo sh -s --', `| sudo env AERO_AI_PROVIDER=${provider} AERO_AI_MODEL=${model} AERO_AI_KEY=${key} sh -s --`)
+    : enrollment.command
+  const command = enrollment ? base + (validName ? ` --name ${name}` : '') + (ai ? ' --ai' : '') + (allow ? ` --allow-restart ${svcList.join(',')}` : '') : ''
   const copy = async () => {
     try { await navigator.clipboard.writeText(command); toast({ tone: 'good', title: 'Copied' }) }
     catch { toast({ tone: 'warn', title: 'Could not copy, select the text instead' }) }
@@ -109,12 +120,27 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
             </label>
             <label className="toggle" style={{ minHeight: 36 }}>
               <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-              <span className="small">Also install the AI agent (it asks for your AI provider and key on the server, and starts in observe-only mode)</span>
+              <span className="small">Also install the AI agent (starts in observe-only mode)</span>
             </label>
             {ai && (
               <label className="field" style={{ maxWidth: 360 }}><span>Services the AI may restart (optional)</span>
                 <input className="input" value={services} placeholder="nginx,postgresql" onChange={(e) => setServices(e.target.value)} aria-invalid={!validServices} />
               </label>
+            )}
+            {ai && (
+              <div className="row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <label className="field"><span>AI provider</span>
+                  <select className="input" value={provider} onChange={(e) => setProvider(e.target.value as 'anthropic' | 'openai')}>
+                    <option value="anthropic">Anthropic</option><option value="openai">OpenAI</option>
+                  </select>
+                </label>
+                <label className="field"><span>Model</span>
+                  <input className="input" value={model} onChange={(e) => setModel(e.target.value)} aria-invalid={!safe.test(model)} />
+                </label>
+                <label className="field" style={{ minWidth: 260 }}><span>API key</span>
+                  <input className="input" type="password" autoComplete="off" value={key} placeholder="sk-…" onChange={(e) => setKey(e.target.value.trim())} aria-invalid={key !== '' && !safe.test(key)} />
+                </label>
+              </div>
             )}
             {ai && !validServices && <p className="hint" role="alert">Separate service names with commas; letters, digits, dots, dashes, @ and underscores only.</p>}
             {name !== '' && !validName && <p className="hint" role="alert">Use letters, digits, dots, dashes and underscores only.</p>}
@@ -125,7 +151,7 @@ export function AddServer({ hosts, admin }: { hosts: Host[]; admin: boolean }) {
                 <pre className="mono card" style={{ margin: 0, overflow: 'auto', background: 'var(--surface-2)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{command}</pre>
                 <div className="row"><button className="btn" onClick={copy}>Copy command</button>
                   <span className="muted small" role="status">{joined ? `${joined.name} is connected.` : 'Waiting for the server to report in…'}</span></div>
-                <p className="hint">{ai ? 'The key stays on that server.' : 'Tick “Also install the AI agent” to add AI investigation.'}</p>
+                <p className="hint">{ai ? (aiReady ? 'The command contains your key, so it lands in that server’s shell history. Paste it and nothing else asks.' : 'Fill in the model and key, or the installer will ask for them on the server.') : 'Tick “Also install the AI agent” to add AI investigation.'}</p>
               </>
             )}
           </>

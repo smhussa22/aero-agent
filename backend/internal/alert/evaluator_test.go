@@ -29,7 +29,14 @@ func TestFiresOnceAfterDurationThenResolves(t *testing.T) {
 		t.Fatal("must not re-fire while still firing")
 	}
 
-	res := e.Process("o1", "h", t0.Add(50*time.Second), cpu(10))
+	if r := e.Process("o1", "h", t0.Add(50*time.Second), cpu(10)); len(r) != 0 {
+		t.Fatal("one low sample must not resolve the alert")
+	}
+	if r := e.Process("o1", "h", t0.Add(60*time.Second), cpu(97)); len(r) != 0 {
+		t.Fatal("going high again must keep it firing")
+	}
+	e.Process("o1", "h", t0.Add(70*time.Second), cpu(10))
+	res := e.Process("o1", "h", t0.Add(70*time.Second+recoverFor), cpu(10))
 	if len(res) != 1 || !res[0].Resolved || res[0].AlertId != ev[0].AlertId {
 		t.Fatalf("want a resolve for the same alert, got %v", res)
 	}
