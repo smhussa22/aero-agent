@@ -1,16 +1,15 @@
 # Aero Agent
 
-Monitors your Linux servers and, when an alert fires, has an AI investigate the cause, explain it in plain
-English, and propose a fix. You decide how much it may do on each machine: look, ask first, or act alone
-within strict limits. The AI never gets a shell, and every step is recorded.
+Monitors your Linux servers. When an alert fires, an AI works out the cause, explains it in plain English and
+proposes a fix. You choose how much it may do on each machine: look, ask first, or act alone within strict limits.
+The AI never gets a shell, and every step is recorded.
 
-Built for solo operators, indie developers, homelabs and small teams with no dedicated SRE. The AI runs on
-**your own** provider key (Anthropic, OpenAI or a local model), so the platform never stores a key and never pays
-for inference.
+It runs on your own AI key (Anthropic, OpenAI or a local model), so the platform never stores a key or pays for inference.
 
-> **Status: pre-release.** All the pieces exist and work together end to end on one machine, with unit tests
-> and a security review of its own design. It has not been run on a real fleet, load-tested, or reviewed by
+> **Pre-release.** It works end to end and has unit tests, but it hasn't run on a real fleet or been reviewed by
 > outsiders. Read `docs/threat-model.md` before pointing it at servers you care about.
+
+**Live demo:** the link in this repo's About box (top right). It runs on my own machine through a Cloudflare tunnel, so it can be offline and the address can change.
 
 ## How it works
 
@@ -20,7 +19,7 @@ flowchart LR
     A["aero-agent (C++)<br/>CPU, memory, disk, network, processes"]
     R["aero-remediation (Go)<br/>investigates, runs approved fixes"]
   end
-  subgraph stack["your Aero stack (Docker Compose)"]
+  subgraph stack["Aero server"]
     I[ingest] --> K[(Kafka)]
     K --> W[metrics writer] --> DB[(TimescaleDB + Postgres)]
     K --> AL[alert engine] --> K
@@ -32,92 +31,48 @@ flowchart LR
   R <-- "TLS + token" --> O
   R -- "your key" --> AI[(your AI provider)]
   U[you, in a browser] --> API
+  API -. "sign-in" .-> SB[(Supabase)]
   U -. "chat, your key" .-> AI
 ```
 
-1. The agent streams metrics. Rules you write turn them into alerts.
-2. An alert opens an incident. The remediation agent on that server gathers context (top processes, logs, disk,
-   failed services), asks your AI, and reports a plain-English cause with proposed fixes.
-3. Each proposal is checked against an allowlist. Depending on the mode, it runs, or waits for your approval in the dashboard.
-4. After a fix it re-checks the metric. If the problem persists, it escalates to you.
+1. The agent streams metrics. Rules you set turn them into alerts.
+2. An alert opens an incident. The AI on that server looks at top processes, logs, disk and failed services, then reports a cause and proposed fixes.
+3. Each fix is checked against an allowlist. Depending on the mode, it runs or waits for your approval.
+4. After a fix it re-checks the metric, and escalates to you if the problem is still there.
 
-**Permission modes, per machine:** *Observe* (explain only), *Recommend* (you approve every fix), *Autonomous*
-(safe fixes run alone; dangerous ones still ask). Each machine also sets a local ceiling the dashboard cannot exceed.
+**Modes, per server:** *Observe* explains only. *Recommend* asks you to approve every fix. *Autonomous* runs safe fixes alone and still asks for dangerous ones. Each server also has a local limit the dashboard can't exceed.
 
 ## Try it
 
-You need Docker. This starts the whole stack on one machine:
+1. Open the live demo and sign up.
+2. On **Hosts**, click **Add a server**, tick the AI agent, enter your provider, model and API key, and list the services it may restart (for example `nginx`). Copy the command.
+3. Paste it into a Linux server with systemd. The server shows up within a minute.
+4. Set the server to **Recommend**.
+5. Make some trouble, then watch the incident appear and approve the fix:
 
 ```sh
-cd deploy/docker
-./gen-certs.sh localhost
-cp .env.example .env            # set POSTGRES_PASSWORD, SUPABASE_URL, SUPABASE_ANON_KEY and SIGNUP_OPEN=1
-docker compose up -d --build
+curl -fsSL <live demo address>/releases/chaos.sh -o chaos.sh
+sudo sh chaos.sh start cpu      # or mem, disk; run "stop" to clean up
 ```
 
-Open <https://localhost:8080> (your browser will warn about the self-signed certificate) and sign up. Sign-in is
-Supabase (a free project works): add the site's address under Authentication > URL Configuration. Set
-`SIGNUP_OPEN=0` in `.env` afterwards to close sign-up.
+Your AI key goes only to the server you install on. It is never sent to the Aero site.
 
-**Add a server.** On the Hosts page, open "Add a server". Optionally tick the AI agent, pick a provider, model and
-API key, and list the services the AI may restart (for example `nginx,postgresql`). It makes a single-use command
-that is good for 15 minutes. Paste it into a Linux server with systemd, as a sudo user; it installs the agents and
-the server appears on the dashboard within a minute. New servers start in observe mode.
-
-**Reach it from other machines.** Servers you monitor must be able to reach the stack. Set `PUBLIC_URL` and
-`GATEWAY_PUBLIC_ADDR` in `.env`. For a home PC, a Cloudflare tunnel to port 8080 gives the site a public address;
-the agents' own ports (50051, 50052) use the stack's self-signed certificate, which the installer fetches and
-trusts for you.
-
-**See it work.** Set the server to **Recommend** on the Hosts page, then start a runaway process on it:
-
-```sh
-curl -fsSL <your site>/releases/chaos.sh -o chaos.sh
-sudo sh chaos.sh start cpu     # also: mem, disk, all;  stop  to clean up
-```
-
-The CPU alert fires, an incident opens with the AI's diagnosis (rendered as markdown), and a restart of the
-runaway service waits for your **Approve**. The load runs once, so the restart really fixes it. Alerts resolve only
-after the metric has stayed under its threshold for 30 seconds.
-
-**Deploy it cheaply.** One small VPS (4 GB RAM) runs the whole stack with a single script:
-`sudo sh deploy/docker/vps-setup.sh <ip or domain> <supabase url> <anon key>`. Details, and the AWS Terraform
-option, are in `deploy/README.md`. A static landing page lives in `site/` and deploys to GitHub Pages from `main`.
-
-The dashboard is customizable: drag, resize and add widgets, keep several views, export a layout as JSON, and
-chat with your own AI about your servers (paste a key; it stays in your browser).
-
-## Layout of the repository
+## Repository
 
 | Path | What |
 |---|---|
 | `agent/` | C++23 monitoring agent |
-| `remediation-agent/` | Go agent: AI investigation, allowlisted actions, approvals, audit chain |
-| `backend/` | Go services: ingest gateway, metrics writer, alert engine, orchestrator, API; migrations |
+| `remediation-agent/` | Go agent: AI investigation, allowlisted actions, approvals |
+| `backend/` | Go services: ingest, metrics writer, alert engine, orchestrator, API |
 | `web/` | React + TypeScript dashboard |
-| `proto/` | gRPC and Protobuf definitions shared by all of the above |
-| `deploy/` | Docker Compose stack, Terraform for AWS |
+| `proto/` | gRPC definitions shared by all of the above |
+| `deploy/` | Docker Compose stack and Terraform |
+| `site/` | static landing page |
 | `docs/` | install guide, threat model |
-
-## Developing
-
-Generated protobuf code is not committed; generate it first. Needs Go (the version in `go.mod`), Node 22,
-`protoc`, and for the agent GCC 14 with CMake and gRPC.
-
-```sh
-make -C backend proto                       # needs protoc, protoc-gen-go, protoc-gen-go-grpc
-(cd backend && go test ./...)
-(cd remediation-agent && go test ./...)     # imports the backend's generated code
-(cd web && npm ci && npm test && npm run build)
-cmake -S agent -B build -DCMAKE_CXX_COMPILER=g++-14 && cmake --build build && ctest --test-dir build
-```
-
-CI (`.github/workflows/ci.yml`) runs all of this plus vulnerability, container, Terraform and secret scans on
-every change and weekly. The agent builds and runs on Linux only.
 
 ## Security
 
-`docs/threat-model.md` describes what is protected and what is not. Report vulnerabilities privately: `SECURITY.md`.
+`docs/threat-model.md` covers what is and isn't protected. Report vulnerabilities privately: `SECURITY.md`.
 
 ## License
 
