@@ -1,6 +1,7 @@
 #!/bin/sh
 # Demo load generator for a Linux VM with an Aero agent installed. Starts runaway services so alerts fire and the AI
 # agent has something to investigate. Each is a real systemd unit named chaos-<kind>, so it can be listed in --allow-restart.
+# Nice=19 keeps the agent able to report while every core is busy.
 # The load runs once, so "restart the service" really fixes it: after a restart the unit just idles.
 #   sudo sh chaos.sh start [cpu|mem|disk|all]     sudo sh chaos.sh stop
 set -eu
@@ -16,6 +17,7 @@ unit() { # name, shell snippet that causes the load
 [Unit]
 Description=aero demo load ($1)
 [Service]
+Nice=19
 ExecStart=/bin/sh -c 'if [ -e /run/aero-chaos-$1 ]; then rm -f /run/aero-chaos-$1; $2; else exec sleep infinity; fi'
 UNIT
   systemctl daemon-reload
